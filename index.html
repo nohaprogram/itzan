@@ -277,6 +277,7 @@ footer{border-top:1px solid var(--line);padding-block:18px;color:var(--muted);fo
 .upd{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-block:14px;margin-top:28px;color:var(--muted);font-size:14px}
 .fbk{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:3px solid var(--brand);padding-block:16px;margin-top:6px;font-size:15px}
 .fbk button{border:0;border-radius:8px;background:#801850;color:#fff;padding:9px 22px;font:inherit;cursor:pointer}
+.fbk button[data-fb="0"]{background:transparent;color:#801850;box-shadow:inset 0 0 0 1.5px #801850}
 .fbk button:disabled{opacity:.5;cursor:default}
 .ftBig{background:linear-gradient(100deg,#63B5A1 0%,#72957A 100%);color:#1E1A33;margin-top:0;padding-block:30px 18px;border-top:0}
 .ftBig a{color:#1E1A33}.ftBig .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:26px}
@@ -1031,12 +1032,15 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     if(isStaff || !DB || !myId) return;
     DB.doc("visits/"+myId).get().then(function(d){ var o = d.exists ? d.data() : {}; var fb = Object.assign({}, o.fb || {}); fb[pg] = val; o.fb = fb; if(!o.first) o.first = new Date().toISOString(); return DB.doc("visits/"+myId).set(o); }).catch(function(){});
   });
+  var baseDocTitle = window.itzanTitle = window.itzanTitle || document.title;
   function route(){
     var h = (location.hash || "#home").slice(1);
     if(views.indexOf(h) < 0) h = "home";
     if(!isStaff && ["lists","tforms","staff"].indexOf(h) >= 0) h = "home";
     if(isStaff && !isCounselor && h === "staff") h = "tforms";
     views.forEach(function(v){ $("#v-"+v).hidden = (v !== h); });
+    var mn = document.querySelector("main"); if(mn) mn.hidden = (h === "login");
+    document.title = (h === "login") ? "دخول الموظفات — اتزان" : baseDocTitle;
     var navKey = {lists:"staff", tforms:"staff", surveys:"services", booking:"services", scales:"services", plist:"services"}[h] || h;
     $$("#nav a").forEach(function(a){
       if(a.getAttribute("href") === "#"+navKey) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current");
@@ -3601,7 +3605,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   function onColl(path, fn){ try{ DB.collection(path).onSnapshot(fn, function(){}); }catch(e){} }
   /* إشعارات الموجهة: ما يرد جديدًا أثناء فتح الموقع، وما ورد منذ آخر زيارة */
   var NLV = 0; try{ NLV = +localStorage.getItem("itzan.nlv") || 0; }catch(e){}
-  var nfSeen = {}, nfQ = [], nfT = null, nfCount = 0, baseTitle = document.title;
+  var nfSeen = {}, nfQ = [], nfT = null, nfCount = 0, baseTitle = window.itzanTitle || document.title;
   function nfStamp(){ try{ localStorage.setItem("itzan.nlv", String(Date.now())); }catch(e){} }
   setInterval(nfStamp, 20000); addEventListener("pagehide", nfStamp);
   document.addEventListener("visibilitychange", function(){ if(!document.hidden){ nfCount = 0; document.title = baseTitle; } else nfStamp(); });
