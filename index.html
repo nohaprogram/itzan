@@ -2481,6 +2481,31 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     }catch(e){ m.textContent = "تعذّر الاستيراد: " + (e && e.message || ""); }
     inp.value = "";
   });
+  function evKids(ev, x, pid){
+    var k = String(x.t || "").trim(), o = "";
+    ev.forEach(function(c, j){
+      if(!c.par || String(c.par).trim() !== k) return;
+      o += '<div class="addbox" style="margin:8px 0 0;border-inline-start:3px solid var(--accent,#9b8ad6);padding:6px 10px"><b>شاهد إضافي: '+esc(c.t)+'</b>'+(c.dt?' · '+esc(c.dt):'')+(c.d?'<div style="font-size:14px">'+esc(c.d)+'</div>':'')+thumbsStaff(c.fs, j)+' <button class="btn small ghost" type="button" data-act="evpub" data-i="'+j+'">'+(c.pub?'👁 يظهر للجميع — إخفاء':'🔒 مخفي — إظهار للجميع')+'</button>'+rmBtn("evidence",pid,j)+'</div>';
+    });
+    return o;
+  }
+  function evAddBox(i){
+    if(!ASSETS) return "";
+    return '<details class="addbox" style="margin-top:8px"><summary>+ إضافة شاهد إضافي</summary><div class="form"><label>عنوان الشاهد (اختياري)<input type="text" data-xt="'+i+'" placeholder="مثال: صور من الورشة"></label><label>وصف مختصر<textarea data-xd="'+i+'"></textarea></label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-xp="'+i+'"> يظهر لأولياء الأمور والطالبات</label><label>الصور والفيديوهات (حتى ٢٠ ميغابايت للملف)<input type="file" multiple accept="image/*,video/*" data-xf="'+i+'"></label><div><button class="btn small" type="button" data-xadd="'+i+'">إضافة الشاهد الإضافي</button></div></div></details>';
+  }
+  document.addEventListener("click", async function(e){
+    var b = e.target.closest && e.target.closest("[data-xadd]"); if(!b) return;
+    var i = b.dataset.xadd, par = (PROG.evidence[curPid] || [])[+i]; if(!par) return;
+    var box = b.closest(".form"), q = function(a){ return box.querySelector("["+a+'="'+i+'"]'); };
+    var files = Array.prototype.slice.call(q("data-xf").files).filter(function(f){ if(!/^(image|video)\//.test(f.type)) return false; if(f.size > MAXB){ toast("الملف "+f.name+" أكبر من ٢٠ ميغابايت"); return false; } return true; });
+    var t = q("data-xt").value.trim(), d = q("data-xd").value.trim();
+    if(!files.length && !t && !d){ toast("اكتبي عنوانًا أو اختاري ملفات"); return; }
+    b.disabled = true;
+    try{ var fs = files.length ? (toast("جارٍ رفع الملفات…"), await uploadFiles(files)) : [];
+      arr(PROG.evidence, curPid).push({t:t || par.t, par:par.t, nc:true, dt:"", d:d, url:"", ul:"", pub:q("data-xp").checked, cat:"", cnt:1, ben:0, fs:fs});
+      saveStf(); savePub(); progDetail(); toast("أُضيف الشاهد تحت «"+par.t+"»"); audit("شاهد إضافي", par.t || "");
+    }catch(er){ toast("تعذّر الرفع"); b.disabled = false; }
+  });
   function thumbsStaff(fs, ei){
     if(!fs || !fs.length) return "";
     return '<div class="thumbs">'+fs.map(function(f, j){
@@ -2553,7 +2578,8 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       h += '<div class="zone zone-t"><h3>لموجهة الطالبات والمعلمات الموكلات</h3><div class="hint">لا يظهر هذا القسم للطالبات.</div>'+
         '<div class="tabs" role="group" aria-label="أقسام البرنامج">'+T.map(function(t){ return '<button class="tab" type="button" data-act="stab" data-t="'+t[0]+'" aria-pressed="'+(stTab===t[0])+'">'+t[1]+'</button>'; }).join("")+'</div>';
       if(stTab === "ev"){
-        h += (ev.length ? '<ul class="plain">'+ev.map(function(x,i){ return '<li><b>'+esc(x.t)+'</b>'+(x.par?' <span class="tag">شاهد إضافي لـ «'+esc(x.par)+'»</span>':'')+(x.dt?' · '+esc(x.dt):'')+(x.d?'<div style="font-size:14px">'+esc(x.d)+'</div>':'')+(safeUrl(x.url)?'<div style="font-size:14px"><a href="'+esc(safeUrl(x.url))+'" target="_blank" rel="noopener">🔗 '+esc(x.ul || "فتح الرابط")+'</a></div>':'')+'<div class="hint">التصنيف: '+evCatSelect(x.cat || "", 'data-evc="'+i+'"')+' <label style="white-space:nowrap"><input type="checkbox" data-evnc="'+i+'"'+(x.nc ? '' : ' checked')+'> يُحسب ضمن البرامج</label> العدد: <input type="number" min="1" style="width:70px" data-evn="'+i+'" value="'+(x.cnt === undefined ? 1 : x.cnt)+'"> المستفيدات: <input type="number" min="0" style="width:80px" data-evb="'+i+'" value="'+(+x.ben || 0)+'"></div>'+thumbsStaff(x.fs, i)+(ASSETS ? ' <label class="btn small ghost" style="cursor:pointer">+ إضافة صور أو فيديو لهذا الشاهد<input type="file" multiple accept="image/*,video/*" data-evfile="'+i+'" hidden></label>' : '')+' <button class="btn small ghost" type="button" data-act="evpub" data-i="'+i+'">'+(x.pub?'👁 يظهر للطالبات وأولياء الأمور — إخفاء':'🔒 مخفي — إظهار للجميع')+'</button>'+rmBtn("evidence",pid,i)+'</li>'; }).join("")+'</ul>' : '<p class="hint">لا توجد شواهد بعد.</p>')+
+        var tops = {}; ev.forEach(function(x){ if(!x.par) tops[String(x.t || "").trim()] = 1; });
+        h += (ev.length ? '<ul class="plain">'+ev.map(function(x,i){ if(x.par && tops[String(x.par).trim()]) return ""; return '<li><b>'+esc(x.t)+'</b>'+(x.par?' <span class="tag">شاهد إضافي لـ «'+esc(x.par)+'»</span>':'')+(x.dt?' · '+esc(x.dt):'')+(x.d?'<div style="font-size:14px">'+esc(x.d)+'</div>':'')+(safeUrl(x.url)?'<div style="font-size:14px"><a href="'+esc(safeUrl(x.url))+'" target="_blank" rel="noopener">🔗 '+esc(x.ul || "فتح الرابط")+'</a></div>':'')+'<div class="hint">التصنيف: '+evCatSelect(x.cat || "", 'data-evc="'+i+'"')+' <label style="white-space:nowrap"><input type="checkbox" data-evnc="'+i+'"'+(x.nc ? '' : ' checked')+'> يُحسب ضمن البرامج</label> العدد: <input type="number" min="1" style="width:70px" data-evn="'+i+'" value="'+(x.cnt === undefined ? 1 : x.cnt)+'"> المستفيدات: <input type="number" min="0" style="width:80px" data-evb="'+i+'" value="'+(+x.ben || 0)+'"></div>'+thumbsStaff(x.fs, i)+(ASSETS ? ' <label class="btn small ghost" style="cursor:pointer">+ إضافة صور أو فيديو لهذا الشاهد<input type="file" multiple accept="image/*,video/*" data-evfile="'+i+'" hidden></label>' : '')+' <button class="btn small ghost" type="button" data-act="evpub" data-i="'+i+'">'+(x.pub?'👁 يظهر للطالبات وأولياء الأمور — إخفاء':'🔒 مخفي — إظهار للجميع')+'</button>'+rmBtn("evidence",pid,i)+(x.par ? '' : evKids(ev, x, pid)+evAddBox(i))+'</li>'; }).join("")+'</ul>' : '<p class="hint">لا توجد شواهد بعد.</p>')+
           '<details class="addbox"><summary>+ إضافة شاهد</summary><form class="form" data-f="ev"><label for="evFor">هذا الشاهد لـ<select id="evFor"><option value="">فعالية جديدة (تُحسب في العداد)</option>'+evOpts(ev)+'</select></label><div class="row"><label for="evT">عنوان الشاهد<input type="text" id="evT" required placeholder="مثال: محاضرة توعوية"></label><label for="evDt">التاريخ<input type="text" id="evDt" placeholder="مثال: ١٤٤٨/٠٣/١٥"></label></div><label for="evD">وصف مختصر<textarea id="evD"></textarea></label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="evP"> يظهر هذا الشاهد لأولياء الأمور والطالبات</label><div class="row"><label for="evC">التصنيف في إحصائيات الرئيسية'+evCatSelect("", 'id="evC"')+'</label><label for="evN">العدد (مثل ٦ لقاءات)<input type="number" id="evN" min="1" value="1"></label><label for="evB">عدد المستفيدات<input type="number" id="evB" min="0" value="0"></label></div><div class="row"><label for="evU">رابط موقع أو منصة (اختياري)<input type="url" id="evU" dir="ltr" placeholder="https://"></label><label for="evUl">اسم الرابط<input type="text" id="evUl" placeholder="مثال: منصة سَعَة"></label></div>'+dropZone("ev")+'<div><button class="btn" type="submit">إضافة الشاهد</button></div></form></details>';
       } else if(stTab === "ini"){
         h += (ini.length ? '<ul class="plain">'+ini.map(function(x,i){ return '<li><b>'+esc(x.t)+'</b>'+(x.type?' <span class="tag">'+esc(x.type)+'</span>':'')+(safeUrl(x.url)?' <a href="'+esc(safeUrl(x.url))+'" target="_blank" rel="noopener">فتح الرابط ‹</a>':'')+' <select data-ini="'+pid+'|'+i+'" aria-label="حالة المبادرة">'+INI_ST.map(function(o){ return '<option'+(o===x.st?' selected':'')+'>'+o+'</option>'; }).join("")+'</select>'+(x.d?'<div style="font-size:14px">'+esc(x.d)+'</div>':'')+thumbs(x.fs)+'<div><label class="check"><input type="checkbox" data-pubini="'+pid+'|'+i+'"'+(x.pub?' checked':'')+'>ظاهرة للطالبات</label>'+rmBtn("initiatives",pid,i)+'</div></li>'; }).join("")+'</ul>' : '<p class="hint">لا توجد مبادرات بعد.</p>')+
