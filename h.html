@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>استمارة أحوال الطالبة — توجيه الطالبات</title>
+<link rel="icon" href="/itzan-mark-sq.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&family=Baloo+Bhaijaan+2:wght@600;700&display=swap">
+<style>
+:root{--bg:#FBFEFD;--surface:#FFFFFF;--fg:#363052;--muted:#675F82;--line:#E3EDEA;--brand:#801850;--soft:#E4F3EF;--accent-soft:#F8E6EF;
+  --f-display:'Baloo Bhaijaan 2','Tajawal',system-ui,sans-serif;--f-body:'Tajawal',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.7;padding:0 16px 40px}
+h1,h2,h3{font-family:var(--f-display);line-height:1.4;margin:0}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #C9605A;outline-offset:2px}
+.wrap{max-width:680px;margin-inline:auto}
+.head{text-align:center;padding:26px 0 18px}
+.head .logo{display:block;width:96px;height:auto;margin:0 auto 8px}
+.head small{display:block;color:var(--muted);font-size:14px}
+.head h1{font-size:26px;color:var(--brand);margin:4px 0 8px}
+.head p{color:var(--muted);font-size:15px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 2px 14px rgba(122,102,184,.06)}
+.form{display:grid;gap:4px}
+.row{display:grid;grid-template-columns:2fr 1.3fr 1fr;gap:10px;margin-bottom:6px}
+label{font-weight:500;font-size:14px;display:grid;gap:4px}
+input[type=text],input[type=number],input[type=tel],input[type=date],textarea,select{width:100%;border:1px solid var(--line);border-radius:14px;padding:9px 12px;background:var(--bg)}
+.radios{display:flex;gap:8px;flex-wrap:wrap}
+.radios label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:5px 16px;font-weight:400;cursor:pointer;background:var(--bg);font-size:15px}
+.radios label:has(input:checked){background:var(--soft);border-color:var(--brand);color:var(--brand);font-weight:500}
+.btn{border:0;border-radius:999px;padding:10px 22px;background:var(--brand);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--soft);color:var(--brand)}
+.btn.small{padding:7px 16px;font-size:14px}
+.btn:disabled{opacity:.6;cursor:wait}
+.hint{color:var(--muted);font-size:14px}
+.plprog{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin:6px 0 14px}
+.plprog i{display:block;height:100%;background:var(--brand);transition:width .3s}
+.plq{padding:12px 0;border-bottom:1px solid var(--line)}
+.plq:last-child{border-bottom:0}
+.plt{font-size:15.5px;margin-bottom:8px;display:flex;gap:8px;align-items:flex-start}
+.pln{flex:none;min-width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--brand);display:grid;place-items:center;font-size:13px;font-weight:700}
+.plOther{margin-top:8px;max-width:280px}
+.plnav{display:flex;gap:10px;justify-content:space-between;margin-top:16px}
+.toast{position:fixed;inset-inline:16px;bottom:20px;margin-inline:auto;max-width:420px;background:var(--fg);color:#fff;border-radius:16px;padding:10px 16px;text-align:center;opacity:0;transform:translateY(20px);transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.off{background:var(--accent-soft);border-radius:16px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+@media (max-width:560px){.row{grid-template-columns:1fr 1fr}.row label:first-child{grid-column:1/-1}}
+.fg{display:grid;gap:12px}
+.chks{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.chks label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-weight:400;background:var(--bg);cursor:pointer}
+.chks label:has(input:checked){background:var(--soft);border-color:var(--brand);color:var(--brand)}
+textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:14px;padding:9px 12px;background:var(--bg)}
+.note{background:var(--accent-soft);border-radius:14px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+.req{color:#A02068}
+.bad{border-color:#A02068!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <img src="/itzan-mark-sq.png" alt="شعار اتزان" class="logo">
+    <small>مدارس الذكر الأهلية · المرحلة الثانوية · توجيه الطالبات</small>
+    <h1>استمارة أحوال الطالبة</h1>
+    <p>المكرم ولي الأمر / عزيزتي الطالبة: نأمل تعبئة البيانات بدقة ليتسنى لنا تقديم الخدمات الإرشادية اللازمة. تُحفظ بياناتك بسرية تامة ولا يطّلع عليها إلا الموجهة الطلابية.</p>
+  </header>
+  <div id="offNote" class="note" hidden>الاستمارة غير متصلة بقاعدة البيانات الآن، فلن تُحفظ البيانات. أبلغي الموجهة الطلابية.</div>
+  <div id="wrapF">
+    <div class="card">
+      <div id="stT" style="font-weight:700"></div>
+      <div class="plprog"><i id="bar"></i></div>
+      <div id="body" class="fg"></div>
+      <div class="plnav"><button class="btn ghost" type="button" id="prev">› السابق</button><button class="btn" type="button" id="next">التالي ‹</button></div>
+    </div>
+  </div>
+  <div id="done" hidden>
+    <div class="card" style="text-align:center">
+      <h3>شكرًا لكم 🌷</h3>
+      <p style="margin:8px 0 14px">وصلت الاستمارة إلى الموجهة الطلابية. للحالات الصحية يُرجى إحضار التقرير الطبي إلى المدرسة.</p>
+      <button class="btn ghost small" type="button" id="again">تعبئة استمارة لطالبة أخرى</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/config.js"></script>
+<script src="/backend.js"></script>
+<script src="/ahw.js"></script>
+<script>
+(function(){
+  "use strict";
+  function $(q){ return document.querySelector(q); }
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function nid(){ return Date.now()*1000 + Math.floor(Math.random()*1000); }
+  var tt; function toast(m){ var t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(function(){ t.classList.remove("show"); }, 3500); }
+  var DB = null, myId = null, ready = (async function(){
+    try{ var u = await claude.use("user"); DB = await claude.use("db"); if(u) myId = await u.id(); }catch(e){ DB = null; }
+    if(!DB || !myId) $("#offNote").hidden = false;
+  })();
+  async function save(rec){
+    await ready; if(!DB || !myId) throw new Error("offline");
+    var ref = DB.doc("ahwal/" + myId), cur = await ref.get();
+    var items = (cur.exists && cur.data() && cur.data().items) ? cur.data().items.slice() : [];
+    items.push(rec); await ref.set({items:items});
+  }
+  var S = AHW.S, step = 0, D = {};
+  var STEPS = S.concat([{id:"sign", t:"الإقرار والتوقيع"}]);
+  function fieldHtml(f){
+    var v = D[f.k], lab = '<span>'+esc(f.l)+(f.req ? ' <b class="req">*</b>' : '')+'</span>', id = 'f_'+f.k;
+    if(f.ty === "sel") return '<label for="'+id+'">'+lab+'<select id="'+id+'" data-k="'+f.k+'"><option value="">اختاري…</option>'+f.o.map(function(o){ return '<option'+(v === o ? ' selected' : '')+'>'+esc(o)+'</option>'; }).join("")+'</select></label>';
+    if(f.ty === "chks") return '<div><div style="font-weight:500;font-size:14px;margin-bottom:6px">'+esc(f.l)+'</div><div class="chks">'+f.o.map(function(o){ return '<label><input type="checkbox" data-ck="'+f.k+'" value="'+esc(o)+'"'+((v || []).indexOf(o) >= 0 ? ' checked' : '')+'> '+esc(o)+'</label>'; }).join("")+'</div></div>';
+    if(f.ty === "area") return '<label for="'+id+'">'+lab+'<textarea id="'+id+'" data-k="'+f.k+'">'+esc(v || "")+'</textarea></label>';
+    var ty = f.ty === "tel" ? "tel" : f.ty === "num" ? "number" : f.ty === "date" ? "date" : "text";
+    return '<label for="'+id+'">'+lab+'<input id="'+id+'" type="'+ty+'" data-k="'+f.k+'"'+(ty === "tel" ? ' inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"' : ty === "number" ? ' inputmode="numeric" min="0"' : '')+' value="'+esc(v || "")+'"></label>';
+  }
+  function draw(){
+    var s = STEPS[step];
+    $("#stT").textContent = "الخطوة " + (step + 1) + " من " + STEPS.length + " — " + s.t;
+    $("#bar").style.width = Math.round((step + 1) / STEPS.length * 100) + "%";
+    var h = "";
+    if(s.id === "sign"){
+      h += '<div class="note">أقرّ بأن البيانات الواردة صحيحة، وأوافق على اطّلاع الموجهة الطلابية عليها بسرية تامة لتقديم الخدمات الإرشادية.</div>'+
+        '<label for="f_who"><span>من يعبّئ الاستمارة؟</span><select id="f_who" data-k="who"><option value="">اختاري…</option><option'+(D.who === "الطالبة" ? " selected" : "")+'>الطالبة</option><option'+(D.who === "ولي الأمر" ? " selected" : "")+'>ولي الأمر</option></select></label>'+
+        '<label for="f_sg"><span>اسم ولي الأمر (توقيع إلكتروني) <b class="req">*</b></span><input id="f_sg" type="text" data-k="sign" value="'+esc(D.sign || "")+'"></label>'+
+        '<label class="ck" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f_ag" data-k="agree"'+(D.agree ? " checked" : "")+'> أقرّ وأوافق <b class="req">*</b></label>';
+    } else {
+      if(s.note) h += '<div class="note">'+esc(s.note)+'</div>';
+      s.f.forEach(function(f){ h += fieldHtml(f); });
+    }
+    $("#body").innerHTML = h;
+    $("#prev").style.visibility = step ? "visible" : "hidden";
+    $("#next").textContent = step === STEPS.length - 1 ? "إرسال الاستمارة" : "التالي ‹";
+    window.scrollTo(0, 0);
+  }
+  function collect(){
+    document.querySelectorAll("#body [data-k]").forEach(function(el){ D[el.dataset.k] = el.type === "checkbox" ? el.checked : el.value.trim(); });
+    var ck = {}; document.querySelectorAll("#body [data-ck]").forEach(function(el){ (ck[el.dataset.ck] = ck[el.dataset.ck] || []); if(el.checked) ck[el.dataset.ck].push(el.value); });
+    Object.keys(ck).forEach(function(k){ D[k] = ck[k]; });
+  }
+  function validate(){
+    var s = STEPS[step], bad = [];
+    var req = s.id === "sign" ? [{k:"sign"},{k:"agree"}] : s.f.filter(function(f){ return f.req; });
+    req.forEach(function(f){ if(!D[f.k]) bad.push(f.k); });
+    document.querySelectorAll("#body .bad").forEach(function(e){ e.classList.remove("bad"); });
+    bad.forEach(function(k){ var el = document.querySelector('#body [data-k="'+k+'"]'); if(el) el.classList.add("bad"); });
+    if(bad.length){ toast("أكملي الحقول المطلوبة (*)"); return false; }
+    var tels = s.id === "sign" ? [] : s.f.filter(function(f){ return f.ty === "tel" && D[f.k]; });
+    for(var i = 0; i < tels.length; i++) if(!/^[0-9٠-٩+\s-]{7,15}$/.test(D[tels[i].k])){ toast("تأكدي من رقم الجوال: " + tels[i].l); return false; }
+    return true;
+  }
+  $("#next").addEventListener("click", async function(){
+    collect(); if(!validate()) return;
+    if(step < STEPS.length - 1){ step++; draw(); return; }
+    var btn = $("#next"); btn.disabled = true; btn.textContent = "جارٍ الإرسال…";
+    try{ await save({id:nid(), ts:Date.now(), n:D.name || "", cls:D.cls || "", d:D}); $("#wrapF").hidden = true; $("#done").hidden = false; window.scrollTo(0, 0); }
+    catch(e){ toast("تعذّر الإرسال. تأكدي من اتصال الإنترنت ثم أعيدي المحاولة."); }
+    btn.disabled = false; btn.textContent = "إرسال الاستمارة";
+  });
+  $("#prev").addEventListener("click", function(){ collect(); if(step){ step--; draw(); } });
+  $("#again").addEventListener("click", function(){ D = {}; step = 0; $("#done").hidden = true; $("#wrapF").hidden = false; draw(); });
+  draw();
+})();
+</script>
+</body>
+</html>

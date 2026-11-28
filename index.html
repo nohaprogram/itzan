@@ -352,6 +352,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
 <script src="/config.js"></script>
 <script src="/backend.js"></script>
+<script src="/ahw.js"></script>
 <script src="/jszip.min.js"></script>
 
 <header class="top">
@@ -448,6 +449,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     <button class="tab" type="button" data-d="part" aria-pressed="false">نموذج الشراكة</button>
     <button class="tab" type="button" data-d="acc" aria-pressed="false">حسابات الموظفات</button>
     <button class="tab" type="button" data-d="rem" aria-pressed="false">الخطط العلاجية</button>
+    <button class="tab" type="button" data-d="ahw" aria-pressed="false">أحوال الطالبات</button>
     <button class="tab" type="button" data-d="dis" aria-pressed="false">المنضبطات</button>
     <button class="tab" type="button" data-d="rep" aria-pressed="false">التقارير والنسخ الاحتياطي</button>
   </div>
@@ -544,6 +546,17 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     <p class="hint">اسم كل طالبة يُكتب مرة واحدة مع كل موادها ودرجاتها من جميع المعلمات، وتُنشأ لها خطة علاجية تلقائيًا.</p>
     <p class="hint" id="remInfo"></p>
     <div class="scroll"><table id="remTable"></table></div>
+  </div>
+  <div id="d-ahw" hidden>
+    <h3 class="section-title">استمارة أحوال الطالبات <span class="pill warn">سرّي — لك وحدك</span></h3>
+    <p class="hint">تعبّئها الطالبة أو وليّ أمرها من الرابط، وتصلك مرتبطة باسم الطالبة. لا تظهر لأي معلمة إلا ما تشاركينه أنتِ بنفسك.</p>
+    <div class="tabs" id="ahTabs" role="group" aria-label="أقسام أحوال الطالبات" style="margin:10px 0">
+      <button class="tab" type="button" data-ah="list" aria-pressed="true">الاستمارات</button>
+      <button class="tab" type="button" data-ah="cases" aria-pressed="false">الحالات والإسقاط على البنود</button>
+      <button class="tab" type="button" data-ah="part" aria-pressed="false">الشراكات</button>
+      <button class="tab" type="button" data-ah="share" aria-pressed="false">المشاركة مع من تختارين</button>
+    </div>
+    <div id="ahBody"></div>
   </div>
   <div id="d-dis" hidden>
     <h3 class="section-title">المنضبطات وشهادات الشكر</h3>
@@ -890,6 +903,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     </form>
   </details>
   <p class="lead">اختاري الطالبة من القائمة فيُكتب اسمها وفصلها تلقائيًا، ثم اضغطي على الخيارات وأنزلي النموذج بصيغة Word بنفس شكل النموذج المعتمد.</p>
+  <div class="card" id="tShared" hidden style="margin-bottom:14px"></div>
   <div class="card form" id="tfTop">
     <div class="row">
       <label for="tfTeacher">اسم المعلمة<input type="text" id="tfTeacher" data-bind="T.teacher" list="tfTeachers" autocomplete="off" placeholder="اكتبي الاسم أو اختاريه"></label>
@@ -1002,7 +1016,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "28/11/2026 - 05:35 م بتوقيت السعودية";
+  var LASTUP = "28/11/2026 - 06:10 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3084,6 +3098,174 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var b = e.target.closest && e.target.closest("[data-plopen]"); if(!b || !b.dataset.plopen) return;
     S.p.sid = b.dataset.plopen; location.hash = "#tforms"; setTimeout(function(){ var t = document.querySelector('#tfTabs [data-t="plan"]'); if(t) t.click(); renderPlan(); }, 200);
   });
+
+  /* ---------- أحوال الطالبات (سرّي للموجهة) ---------- */
+  var AHR = [], AHS = [], AHM = {}, ahSub = "list", ahQ = "", AHSH = {}, ahOpen = {};
+  function ahKey(r){ var s = findStu(r.n); return s ? "s" + s.id : "n" + nrm(r.n); }
+  function ahBuild(){
+    var m = {}; AHR.slice().sort(function(a, b){ return (a.ts || 0) - (b.ts || 0); }).forEach(function(r){ m[ahKey(r)] = r; });
+    AHS = Object.keys(m).map(function(k){
+      var r = m[k], s = findStu(r.n) || (AHM[k] ? students.filter(function(x){ return String(x.id) === String(AHM[k]); })[0] : null);
+      return {k:k, r:r, s:s, d:r.d || {}};
+    }).sort(function(a, b){ return nrm(a.r.n) < nrm(b.r.n) ? -1 : 1; });
+  }
+  function ahSave(){ if(DB && isCounselor) DB.doc("ahwal/_map").set({m:AHM}).catch(function(){}); }
+  function ahF(d, k){ return AHW.val(d, k); }
+  function ahName(x){ return x.s ? x.s.n : x.r.n; }
+  function ahFlagChips(d){ return AHW.flags(d).map(function(f){ return '<span class="pill warn">'+esc(f.t)+'</span>'; }).join(" "); }
+  function ahDetail(x){
+    return AHW.S.map(function(sec){
+      var rows = sec.f.map(function(f){ var v = ahF(x.d, f.k); return v ? '<tr><td style="width:40%">'+esc(f.l)+'</td><td>'+esc(v)+'</td></tr>' : ""; }).join("");
+      return rows ? '<div class="hint" style="margin-top:8px"><b>'+esc(sec.t)+'</b></div><table class="pltab"><tbody>'+rows+'</tbody></table>' : "";
+    }).join("") + '<div class="hint" style="margin-top:6px">عبّأها: '+esc(x.d.who || "—")+' · الاسم الموقّع: '+esc(x.d.sign || "—")+'</div>';
+  }
+  function ahTel(v){ return v ? '<span dir="ltr">'+esc(v)+'</span>' : '—'; }
+  function ahListHtml(){
+    var q = nrm(ahQ), rows = AHS.filter(function(x){ return !q || nrm(ahName(x) + " " + x.r.cls + " " + ahF(x.d, "gname")).indexOf(q) >= 0; });
+    var un = AHS.filter(function(x){ return !x.s; }).length, link = location.origin + "/h";
+    var h = '<div class="stats"><div class="stat"><b>'+arNum(AHS.length)+'</b><span>استمارة مستلمة</span></div><div class="stat"><b>'+arNum(Math.max(0, students.length - AHS.filter(function(x){ return x.s; }).length))+'</b><span>طالبة لم تُعبّئ بعد</span></div><div class="stat'+(un ? ' alert' : '')+'"><b>'+arNum(un)+'</b><span>غير مطابقة للقائمة</span></div></div>';
+    h += '<div class="card" style="margin:10px 0"><div class="hint">رابط الاستمارة للطالبات وأولياء الأمور:</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b dir="ltr" style="user-select:all">'+esc(link)+'</b><button class="btn small ghost" type="button" data-ahcopy="'+esc(link)+'">نسخ الرابط</button></div></div>';
+    h += '<div class="actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input type="text" id="ahQ" placeholder="بحث بالاسم أو الصف أو ولي الأمر" value="'+esc(ahQ)+'" style="flex:1;min-width:200px"><button class="btn small" type="button" id="ahCsv">تصدير الكل (Excel) لنظام أحوال الطالبات</button></div>';
+    if(!rows.length) return h + '<p class="empty">لا توجد استمارات '+(AHS.length ? 'مطابقة للبحث' : 'بعد. شاركي الرابط أعلاه')+'.</p>';
+    h += '<div class="card scroll"><table class="pltab"><thead><tr><th>الطالبة</th><th>الصف</th><th>ولي الأمر</th><th>الجوال</th><th>الحالات</th><th>التاريخ</th><th></th></tr></thead><tbody>'+rows.map(function(x){
+      var fix = x.s ? '<span class="pill good">'+esc(x.s.cls)+'</span>' : '<span class="pill warn">غير مطابقة</span><br><select data-ahm="'+esc(x.k)+'"><option value="">ربط يدوي…</option>'+students.filter(function(t){ return !x.r.cls || nrm(t.cls) === nrm(x.r.cls); }).map(function(t){ return '<option value="'+esc(t.id)+'">'+esc(t.n)+'</option>'; }).join("")+'</select>';
+      return '<tr><td><b>'+esc(ahName(x))+'</b><br>'+fix+'</td><td>'+esc(x.s ? x.s.cls : x.r.cls || "")+'</td><td>'+esc(ahF(x.d, "gname"))+'<br><span class="hint">'+esc(ahF(x.d, "grel"))+'</span></td><td>'+ahTel(ahF(x.d, "gtel"))+'</td><td>'+(ahFlagChips(x.d) || '<span class="hint">—</span>')+'</td><td>'+esc(x.r.ts ? new Date(x.r.ts).toLocaleDateString("ar-SA-u-ca-islamic-umalqura") : "")+'</td><td><button class="btn small ghost" type="button" data-ahview="'+esc(x.k)+'">'+(ahOpen[x.k] ? 'إخفاء' : 'عرض')+'</button> <button class="btn small ghost" type="button" data-ahword="'+esc(x.k)+'">Word</button></td></tr>'+
+        (ahOpen[x.k] ? '<tr><td colspan="7">'+ahDetail(x)+'</td></tr>' : '');
+    }).join("")+'</tbody></table></div>';
+    return h;
+  }
+  function ahCasesHtml(){
+    if(!AHS.length) return '<p class="empty">لا توجد استمارات بعد.</p>';
+    var n = AHS.length, h = '<p class="hint">تُستنتج الحالات من إجابات الاستمارة. بجانب كل حالة البند الذي يُسقَط عليه في «قائمة المشكلات» (المجال)، ومعها عدد الطالبات اللاتي أجبن في القائمة نفسها بوجود مشكلة في ذلك المجال.</p>';
+    var plBy = {}; PL.forEach(function(r){ var s = findStu(r.n); if(s){ (plBy[s.id] = plBy[s.id] || []).push(r); } });
+    var domIdx = {}; PL_DOM.forEach(function(d, i){ domIdx[d.k] = i; });
+    function plProb(x, dk){ if(!x.s || !plBy[x.s.id]) return null; var di = domIdx[dk]; return plBy[x.s.id].some(function(r){ return PL_ITEMS.some(function(it, idx){ return it.dom === di && isProb(it, +(r.a || "").charAt(idx)); }); }); }
+    h += '<div class="card"><div class="plinfo">'+AHW.FLAGS.map(function(f){
+      var l = AHS.filter(function(x){ try{ return f.f(x.d); }catch(e){ return false; } });
+      var withPl = l.filter(function(x){ return plProb(x, f.dom) !== null; }), both = withPl.filter(function(x){ return plProb(x, f.dom); });
+      return '<div class="card"><h4>'+esc(f.t)+' — '+arNum(l.length)+' <small>('+arPct(pct(l.length, n))+')</small></h4>'+bar(pct(l.length, n), "brand")+
+        '<div class="hint" style="margin:6px 0">يُسقَط على: <b>'+esc(AHW.DOMN[f.dom])+'</b>'+(withPl.length ? ' · أجابت في القائمة بمشكلة في هذا المجال: '+arNum(both.length)+' من '+arNum(withPl.length) : '')+'</div>'+
+        (l.length ? '<div style="font-size:14px">'+l.map(function(x){ return esc(ahName(x)); }).join("، ")+'</div>' : '<div class="hint">لا توجد.</div>')+'</div>';
+    }).join("")+'</div></div>';
+    function dist(k, title){
+      var c = {}; AHS.forEach(function(x){ var v = x.d[k]; (Array.isArray(v) ? v : (v ? [v] : [])).forEach(function(o){ c[o] = (c[o] || 0) + 1; }); });
+      var keys = Object.keys(c).sort(function(a, b){ return c[b] - c[a]; }); if(!keys.length) return "";
+      return '<div class="card"><h4>'+esc(title)+'</h4>'+keys.map(function(o){ var p = pct(c[o], n); return '<div class="plrow"><span>'+esc(o)+'</span><b>'+arNum(c[o])+' <small>('+arPct(p)+')</small></b>'+bar(p, "brand")+'</div>'; }).join("")+'</div>';
+    }
+    h += '<h3 class="section-title">ملخصات عامة</h3><div class="plinfo">'+dist("livew", "مع من تسكن الطالبة")+dist("hown", "ملكية السكن")+dist("htype", "نوع السكن")+dist("gmar", "الحالة الاجتماعية لولي الأمر")+dist("mmar", "الحالة الاجتماعية للأم")+dist("fedu", "تعليم الأب")+dist("medu", "تعليم الأم")+dist("health", "الحالات الصحية")+dist("psy", "الحالات النفسية والسلوكية")+'</div>';
+    var hx = AHS.filter(function(x){ return ahF(x.d, "healthx") || ahF(x.d, "psyx"); });
+    if(hx.length) h += '<h3 class="section-title">ملاحظات صحية ونفسية أخرى</h3><div class="card"><ul class="plain">'+hx.map(function(x){ return '<li><b>'+esc(ahName(x))+'</b>: '+esc([ahF(x.d, "healthx"), ahF(x.d, "psyx")].filter(Boolean).join(" — "))+'</li>'; }).join("")+'</ul></div>';
+    return h;
+  }
+  var AH_PART = ["gname","grel","gjob","gwork","gwaddr","moname","mjob","mwork","mwaddr","gtel","mtel"];
+  function ahPartRows(kw){
+    var q = nrm(kw);
+    return AHS.filter(function(x){ var t = nrm(["gjob","gwork","mjob","mwork"].map(function(k){ return ahF(x.d, k); }).join(" ")); return t.trim() && (!q || t.indexOf(q) >= 0); });
+  }
+  var ahPartQ = "";
+  function ahPartHtml(){
+    var rows = ahPartRows(ahPartQ);
+    var h = '<p class="hint">أعمال أولياء الأمور وجهات عملهم لبناء الشراكات المجتمعية. هذه البيانات سرّية ولا يراها غيرك، ويمكنك مشاركة جزء منها مع من تختارين من تبويب «المشاركة».</p>';
+    h += '<div class="actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input type="text" id="ahPq" placeholder="ابحثي بمهنة أو جهة عمل (مثال: طبيب، مستشفى، بنك)" value="'+esc(ahPartQ)+'" style="flex:1;min-width:200px"><button class="btn small ghost" type="button" id="ahPcsv">تصدير (Excel)</button></div>';
+    if(!rows.length) return h + '<p class="empty">لا توجد نتائج.</p>';
+    return h + '<div class="card scroll"><table class="pltab"><thead><tr><th>الطالبة</th><th>الصف</th><th>ولي الأمر</th><th>عمله وجهته</th><th>الأم</th><th>عملها وجهتها</th><th>الجوال</th></tr></thead><tbody>'+rows.map(function(x){
+      return '<tr><td>'+esc(ahName(x))+'</td><td>'+esc(x.s ? x.s.cls : x.r.cls || "")+'</td><td>'+esc(ahF(x.d, "gname"))+'</td><td>'+esc([ahF(x.d, "gjob"), ahF(x.d, "gwork")].filter(Boolean).join(" — "))+'</td><td>'+esc(ahF(x.d, "moname"))+'</td><td>'+esc([ahF(x.d, "mjob"), ahF(x.d, "mwork")].filter(Boolean).join(" — "))+'</td><td>'+ahTel(ahF(x.d, "gtel"))+(ahF(x.d, "mtel") ? '<br>'+ahTel(ahF(x.d, "mtel")) : '')+'</td></tr>';
+    }).join("")+'</tbody></table></div>';
+  }
+  function ahShareHtml(){
+    var h = '<p class="hint">لا يرى أحد بيانات الأسر إلا ما تشاركينه هنا بنفسك: تختارين المعلمة (أو المعلمات)، والحقول التي تظهر لها، والطالبات المشمولات. وتستطيعين إلغاء المشاركة في أي وقت.</p>';
+    h += '<div class="card form"><label for="ahsT">عنوان المشاركة<input type="text" id="ahsT" placeholder="مثال: أولياء أمور في المجال الطبي"></label>'+
+      '<div><b>مع من؟</b><div class="chks2" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">'+(teachers.length ? teachers.map(function(t){ return '<label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" data-ahst="'+esc(t.id)+'"> '+esc(t.n)+'</label>'; }).join("") : '<span class="hint">لا توجد معلمات في القائمة.</span>')+'</div></div>'+
+      '<div><b>الحقول المشاركة</b> <button class="btn small ghost" type="button" id="ahsPre">تعبئة جاهزة: الشراكات (أعمال الأولياء)</button><div style="margin-top:6px">'+AHW.S.filter(function(sec){ return sec.id !== "hea" && sec.id !== "psy"; }).map(function(sec){ return '<details><summary class="hint">'+esc(sec.t)+'</summary><div style="display:flex;flex-wrap:wrap;gap:6px 14px;padding:6px 0">'+sec.f.map(function(f){ return '<label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" data-ahsf="'+f.k+'"> '+esc(f.l)+'</label>'; }).join("")+'</div></details>'; }).join("")+'</div><div class="hint">الجانب الصحي والنفسي لا يُشارك من هنا إطلاقًا.</div></div>'+
+      '<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="ahsN"> إظهار اسم الطالبة وصفها مع كل صف</label>'+
+      '<label for="ahsK">تصفية بكلمة في المهنة أو جهة العمل (اختياري)<input type="text" id="ahsK" placeholder="مثال: طبيب"></label>'+
+      '<div><button class="btn" type="button" id="ahsGo">مشاركة</button> <span class="hint" id="ahsMsg"></span></div></div>';
+    h += '<h3 class="section-title">المشاركات الحالية</h3>';
+    var cur = [];
+    Object.keys(AHSH).forEach(function(tid){ ((AHSH[tid] || {}).shares || []).forEach(function(s){ cur.push({tid:tid, s:s}); }); });
+    h += cur.length ? '<div class="card scroll"><table class="pltab"><thead><tr><th>المعلمة</th><th>العنوان</th><th>الصفوف</th><th>التاريخ</th><th></th></tr></thead><tbody>'+cur.map(function(c){
+      var t = teachers.filter(function(x){ return String(x.id) === String(c.tid); })[0];
+      return '<tr><td>'+esc(t ? t.n : c.tid)+'</td><td>'+esc(c.s.title)+'</td><td>'+arNum((c.s.rows || []).length)+'</td><td>'+esc(new Date(c.s.at).toLocaleDateString("ar-SA-u-ca-islamic-umalqura"))+'</td><td><button class="btn small ghost" type="button" data-ahrev="'+esc(c.tid)+'|'+esc(c.s.id)+'">إلغاء المشاركة</button></td></tr>'; }).join("")+'</tbody></table></div>' : '<p class="empty">لا توجد مشاركات.</p>';
+    return h;
+  }
+  function ahDraw(){
+    var b = $("#ahBody"); if(!b) return;
+    ahBuild();
+    $$("#ahTabs .tab").forEach(function(t){ t.setAttribute("aria-pressed", t.dataset.ah === ahSub); });
+    var focus = document.activeElement && document.activeElement.id;
+    b.innerHTML = ahSub === "list" ? ahListHtml() : ahSub === "cases" ? ahCasesHtml() : ahSub === "part" ? ahPartHtml() : ahShareHtml();
+    if(focus && $("#"+focus) && /^ah(Q|Pq)$/.test(focus)){ var e = $("#"+focus); e.focus(); try{ e.setSelectionRange(e.value.length, e.value.length); }catch(x){} }
+  }
+  function ahCsvRows(list){
+    var fields = []; AHW.S.forEach(function(s){ s.f.forEach(function(f){ fields.push(f); }); });
+    var L = [["الطالبة (حسب القائمة)","الصف (حسب القائمة)"].concat(fields.map(function(f){ return f.l; })).concat(["الحالات المستنتجة","من عبّأها","تاريخ التعبئة"])];
+    list.forEach(function(x){ L.push([ahName(x), x.s ? x.s.cls : x.r.cls || ""].concat(fields.map(function(f){ return ahF(x.d, f.k); })).concat([AHW.flags(x.d).map(function(f){ return f.t; }).join("؛ "), x.d.who || "", x.r.ts ? new Date(x.r.ts).toISOString().slice(0, 10) : ""])); });
+    return L;
+  }
+  function ahWordBuild(x){
+    if(!window.JSZip) throw new Error("jszip");
+    var PLUM = "801850", b = "";
+    b += wdP("مدارس الذكر الأهلية – المرحلة الثانوية", {c:true, b:true, z:28, col:PLUM});
+    b += wdP("استمارة أحوال الطالبة", {c:true, b:true, z:36, col:PLUM});
+    b += wdP(ahName(x) + (x.s ? " — " + x.s.cls : ""), {c:true, z:26});
+    b += wdP("سرّي — للموجهة الطلابية", {c:true, z:20, col:"A02068"});
+    AHW.S.forEach(function(sec){
+      var rows = sec.f.map(function(f){ return [f.l, ahF(x.d, f.k) || "—"]; });
+      b += wdP(sec.t, {b:true, z:26, col:"363052", keep:true, bf:160});
+      b += wdTbl(["البند","البيان"], rows, [4200, 5200]);
+    });
+    var fl = AHW.flags(x.d).map(function(f){ return f.t; }); b += wdP("الحالات المستنتجة: " + (fl.length ? fl.join("، ") : "لا توجد"), {b:true});
+    b += wdP("عبّأها: " + (x.d.who || "—") + "     الاسم الموقّع: " + (x.d.sign || "—") + "     التاريخ: " + (x.r.ts ? new Date(x.r.ts).toLocaleDateString("ar-SA-u-ca-islamic-umalqura") : ""), {z:22});
+    b += wdP("موجهة الطالبات: نهى محمد عاتق الأحمدي          مديرة المدرسة: فاتن عبدالله اللبان", {z:22, bf:400});
+    var doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+b+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1000" w:bottom="1000" w:left="1000" w:header="500" w:footer="500" w:gutter="0"/><w:bidi/></w:sectPr></w:body></w:document>';
+    var z = new JSZip();
+    z.file("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+    z.file("_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+    z.file("word/document.xml", doc);
+    return z.generateAsync({type:"uint8array", compression:"DEFLATE"});
+  }
+  document.addEventListener("click", async function(e){
+    var t = e.target; if(!t || !t.closest) return;
+    var tab = t.closest("[data-ah]"); if(tab && $("#ahTabs") && $("#ahTabs").contains(tab)){ ahSub = tab.dataset.ah; ahDraw(); return; }
+    var c = t.closest("[data-ahcopy]"); if(c){ try{ await navigator.clipboard.writeText(c.dataset.ahcopy); toast("نُسخ الرابط"); }catch(er){ toast("حددي الرابط وانسخيه"); } return; }
+    var v = t.closest("[data-ahview]"); if(v){ var k = v.dataset.ahview; ahOpen[k] = !ahOpen[k]; if(ahOpen[k]) audit("عرض استمارة أحوال", (AHS.filter(function(x){ return x.k === k; })[0] || {r:{}}).r.n || ""); ahDraw(); return; }
+    var w = t.closest("[data-ahword]"); if(w){ var x = AHS.filter(function(y){ return y.k === w.dataset.ahword; })[0]; if(!x) return;
+      try{ await repSave("استمارة أحوال " + ahName(x) + ".docx", await ahWordBuild(x)); toast("تم تنزيل الاستمارة"); audit("تنزيل", "استمارة أحوال " + ahName(x)); }catch(er){ if(!(er && er.code === "declined")) toast("تعذر تجهيز الملف"); } return; }
+    if(t.closest("#ahCsv")){ if(!AHS.length){ toast("لا توجد استمارات"); return; } csvSave("أحوال-الطالبات.csv", ahCsvRows(AHS)); audit("تصدير", "أحوال الطالبات (Excel)"); return; }
+    if(t.closest("#ahPcsv")){ var rr = ahPartRows(ahPartQ); if(!rr.length){ toast("لا توجد نتائج"); return; } csvSave("شراكات-أولياء-الأمور.csv", [["الطالبة","الصف"].concat(AH_PART.map(function(k){ return AHW.L[k].l; }))].concat(rr.map(function(x){ return [ahName(x), x.s ? x.s.cls : x.r.cls || ""].concat(AH_PART.map(function(k){ return ahF(x.d, k); })); }))); audit("تصدير", "شراكات أولياء الأمور"); return; }
+    if(t.closest("#ahsPre")){ ["gname","gjob","gwork","moname","mjob","mwork"].forEach(function(k){ var el = document.querySelector('[data-ahsf="'+k+'"]'); if(el){ el.checked = true; var d = el.closest("details"); if(d) d.open = true; } }); return; }
+    if(t.closest("#ahsGo")){
+      var tids = $$("[data-ahst]").filter(function(el){ return el.checked; }).map(function(el){ return el.dataset.ahst; });
+      var fs = $$("[data-ahsf]").filter(function(el){ return el.checked; }).map(function(el){ return el.dataset.ahsf; });
+      var title = ($("#ahsT").value || "").trim(), nm = $("#ahsN").checked, kw = ($("#ahsK").value || "").trim();
+      if(!title || !tids.length || !fs.length){ toast("اكتبي عنوانًا واختاري معلمة وحقلًا واحدًا على الأقل"); return; }
+      var cols = (nm ? ["الطالبة","الصف"] : []).concat(fs.map(function(k){ return AHW.L[k].l; }));
+      var q = nrm(kw), rows = AHS.filter(function(x){ var vals = fs.map(function(k){ return ahF(x.d, k); }); if(!vals.some(Boolean)) return false; return !q || nrm(vals.join(" ")).indexOf(q) >= 0; })
+        .map(function(x){ return (nm ? [ahName(x), x.s ? x.s.cls : x.r.cls || ""] : []).concat(fs.map(function(k){ return ahF(x.d, k); })); });
+      if(!rows.length){ toast("لا توجد صفوف مطابقة لما اخترتِه"); return; }
+      var sh = {id:String(Date.now()), title:title, at:Date.now(), cols:cols, rows:rows};
+      try{
+        for(var i = 0; i < tids.length; i++){ var cur = Object.assign({}, AHSH[tids[i]] || {}); cur.shares = (cur.shares || []).concat([sh]); await DB.doc("ahwShare/" + tids[i]).set(cur); AHSH[tids[i]] = cur; }
+        $("#ahsMsg").textContent = "تمت المشاركة مع " + arNum(tids.length) + " معلمة (" + arNum(rows.length) + " صف)."; audit("مشاركة بيانات أحوال", title + " ← " + tids.length + " معلمة"); ahDraw();
+      }catch(er){ toast("تعذّرت المشاركة. تأكدي من تشغيل ملف supabase-ahwal.sql"); }
+      return;
+    }
+    var rv = t.closest("[data-ahrev]"); if(rv){ var pr = rv.dataset.ahrev.split("|"), cur2 = Object.assign({}, AHSH[pr[0]] || {}); cur2.shares = (cur2.shares || []).filter(function(s){ return s.id !== pr[1]; });
+      try{ await DB.doc("ahwShare/" + pr[0]).set(cur2); AHSH[pr[0]] = cur2; audit("إلغاء مشاركة", pr[0]); ahDraw(); toast("أُلغيت المشاركة"); }catch(er){ toast("تعذّر الإلغاء"); } return; }
+  });
+  document.addEventListener("input", function(e){ var t = e.target; if(t && t.id === "ahQ"){ ahQ = t.value; ahDraw(); } if(t && t.id === "ahPq"){ ahPartQ = t.value; ahDraw(); } });
+  document.addEventListener("change", function(e){ var t = e.target; if(t && t.dataset && t.dataset.ahm !== undefined && t.value){ AHM[t.dataset.ahm] = t.value; ahSave(); ahDraw(); audit("ربط استمارة بطالبة", t.dataset.ahm); } });
+  /* جهة المعلمة: ما شاركته معها الموجهة */
+  async function shLoad(){
+    var id = myTid(), box = $("#tShared"); if(!id || !DB || !box) return;
+    try{
+      var sn = await DB.doc("ahwShare/" + id).get(); var sh = sn.exists ? (sn.data().shares || []) : [];
+      if(!sh.length){ box.hidden = true; return; }
+      box.hidden = false;
+      box.innerHTML = '<h3>بيانات شاركتها معكِ موجهة الطالبات</h3><p class="hint">سرّية — للاستخدام في عملك فقط، ولا تُشارَك مع غيرك.</p>'+sh.map(function(s){
+        return '<details class="duty" open style="margin:8px 0"><summary>'+esc(s.title)+' ('+arNum((s.rows || []).length)+')</summary><div class="scroll"><table class="pltab"><thead><tr>'+(s.cols || []).map(function(c){ return '<th>'+esc(c)+'</th>'; }).join("")+'</tr></thead><tbody>'+(s.rows || []).map(function(r){ return '<tr>'+r.map(function(c){ return '<td>'+esc(c)+'</td>'; }).join("")+'</tr>'; }).join("")+'</tbody></table></div></details>'; }).join("");
+    }catch(e){ box.hidden = true; }
+  }
   /* المنضبطات وشهادات الشكر */
   var DIS = {}, HM = ["محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"];
   function disInit(){
@@ -3354,12 +3536,13 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   });
 
   function dashTab(k){
-    ["inbox","book","scale","plist","parts","fup","surv","plan","part","acc","rem","dis","rep"].forEach(function(x){ $("#d-"+x).hidden = x !== k; });
+    ["inbox","book","scale","plist","parts","fup","surv","plan","part","acc","rem","ahw","dis","rep"].forEach(function(x){ $("#d-"+x).hidden = x !== k; });
     if(k === "plist" && typeof plStats === "function") plStats();
     if(k === "acc" && typeof accLoad === "function") accLoad(); if(k === "acc" && typeof tcLoad === "function") tcLoad();
     if(k === "plan" && typeof planDraw === "function") planDraw();
     if(k === "part" && typeof partDraw === "function") partDraw();
     if(k === "rem") remDraw();
+    if(k === "ahw"){ ahDraw(); audit("فتح", "أحوال الطالبات"); }
     if(k === "dis") disDraw();
     if(k === "rep") repDraw2();
     $$("#dashTabs .tab").forEach(function(t){ t.setAttribute("aria-pressed", t.dataset.d === k); });
@@ -3518,7 +3701,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       }
       tfRedrawAll(); return true;
     }
-    audit("دخول", "فتح الموقع"); plLoad();
+    audit("دخول", "فتح الموقع"); plLoad(); shLoad();
     try{ if(!prefillMe()) setTimeout(function(){ try{ prefillMe(); }catch(e){} }, 3000); }catch(e){}
     if(!DB) return;
     booked = {}; bookDraw();
@@ -3576,6 +3759,10 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     onColl("inbox", function(sn){ inbox = flatOwn(sn).sort(function(a,b){ return b.id - a.id; }); applyStatus(); inboxDraw(); nfCheck("inbox", inbox, function(r){ return r.k === "شكر وتقدير" ? "رسالة شكر وتقدير جديدة" : r.u ? "استشارة عاجلة" : "رسالة جديدة ("+r.k+")"; }); refreshDash(); });
     if(isStaff && isCounselor) onColl("audit", function(sn){ AUD = sn.docs.map(function(d){ return d.data(); }).filter(function(x){ return x && x.t; }).sort(function(a,b){ return (b.t || 0) - (a.t || 0); }); audDraw(); });
     if(isStaff && isCounselor){ try{ DB.collection("visits").onSnapshot(function(sn){ var y = 0, n = 0; sn.docs.forEach(function(d){ var f = (d.data() || {}).fb || {}; Object.keys(f).forEach(function(k){ if(f[k]) y++; else n++; }); }); var el = $("#fbStat"); if(el){ el.hidden = false; el.textContent = "رأي الزوار: مفيدة " + arNum(y) + " · غير مفيدة " + arNum(n); } }, function(){}); }catch(e){} }
+    if(isStaff && isCounselor){
+      onColl("ahwal", function(sn){ AHR = flat(sn); AHM = {}; sn.docs.forEach(function(d){ if(d.id === "_map") AHM = (d.data() || {}).m || {}; }); try{ ahBuild(); if($("#d-ahw") && !$("#d-ahw").hidden) ahDraw(); }catch(e){} nfCheck("ahw", AHR, function(){ return "استمارة أحوال طالبة جديدة"; }); });
+      onColl("ahwShare", function(sn){ AHSH = {}; sn.docs.forEach(function(d){ AHSH[d.id] = d.data(); }); try{ if($("#d-ahw") && !$("#d-ahw").hidden && ahSub === "share") ahDraw(); }catch(e){} });
+    }
     if(isStaff && isCounselor) onDoc("lists/plans", function(sn){ PLANS = sn.exists ? (sn.data().p || {}) : {}; try{ remDraw(); }catch(e){} });
     onColl("lagRows", function(sn){ LAGS = sn.docs.map(function(d){ return d.data(); }); lagDraw(); wkDraw(); try{ nmDraw(); remSync(); if($("#d-rem") && !$("#d-rem").hidden) remDraw(); }catch(e){} nfCheck("lag", LAGS.map(function(d){ return Object.assign({}, d, {_ts:d.at}); }), function(d){ return "أرسلت "+(d.n || "معلمة")+" بيانات جديدة"; }, function(d){ return (d.n || "") + "|" + d.at; }); });
     onDoc("inboxStatus/main", function(sn){ statusMap = (sn.exists && sn.data().map) || {}; applyStatus(); inboxDraw(); refreshDash(); });

@@ -15,6 +15,14 @@
     {
       "source": "/q/",
       "destination": "/q.html"
+    },
+    {
+      "source": "/h",
+      "destination": "/h.html"
+    },
+    {
+      "source": "/h/",
+      "destination": "/h.html"
     }
   ],
   "headers": [
