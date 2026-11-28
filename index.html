@@ -269,6 +269,15 @@ details.addbox form{background:transparent;padding:6px 0 0;margin:0}
 .toast span{background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .2s}
 .toast.show span{opacity:1}
 footer{border-top:1px solid var(--line);padding-block:18px;color:var(--muted);font-size:13px}
+.upd{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-block:14px;margin-top:28px;color:var(--muted);font-size:14px}
+.fbk{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:3px solid var(--brand);padding-block:16px;margin-top:6px;font-size:15px}
+.fbk button{border:0;border-radius:8px;background:var(--brand);color:var(--brand-fg);padding:9px 22px;font:inherit;cursor:pointer}
+.fbk button:disabled{opacity:.5;cursor:default}
+.ftBig{background:var(--brand);color:#fff;margin-top:0;padding-block:30px 18px;border-top:0}
+.ftBig a{color:#fff}.ftBig .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:26px}
+.ftBig h4{margin:0 0 10px;font-size:16px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.35)}
+.ftBig ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}.ftBig li a{text-decoration:none;opacity:.95}.ftBig li a:hover{text-decoration:underline}
+.ftBig .low{margin-top:24px;padding-top:14px;border-top:1px solid rgba(255,255,255,.3);display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between;font-size:13px}
 @media (max-width:760px){.hero,.split{grid-template-columns:1fr}.logo small{font-size:11px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
@@ -961,7 +970,14 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   </div>
 </section>
 
-<footer><div class="wrap">اتزان · وحدة توجيه الطالبات · <a href="/admin" id="ftLogin" style="color:inherit;opacity:.7">دخول الموظفات</a><a href="#home" id="ftLogout" data-staff hidden style="color:inherit;opacity:.7;margin-inline-start:12px">تسجيل الخروج</a></div></footer>
+<div class="wrap"><div class="upd"><span>تاريخ آخر تحديث: <b id="lastUp"></b></span><span id="fbStat" hidden></span></div>
+<div class="fbk" id="fbk"><span>هل كانت هذه الصفحة مفيدة؟</span><button type="button" data-fb="1">نعم</button><button type="button" data-fb="0">لا</button><span id="fbMsg" aria-live="polite"></span></div></div>
+<footer class="ftBig"><div class="wrap"><div class="cols">
+<div><h4>نظرة عامة</h4><ul><li><a href="#home">الرئيسية</a></li><li><a href="#programs">برامجنا</a></li><li><a href="#games">ألعاب وأفكار</a></li><li><a href="#services">خدماتنا</a></li></ul></div>
+<div><h4>خدمات الطالبات</h4><ul><li><a href="#services">تقديم شكوى أو اقتراح</a></li><li><a href="#services">طلب استشارة</a></li><li><a href="#booking">حجز موعد</a></li><li><a href="#scales">اختبار ذاتي</a></li></ul></div>
+<div><h4>روابط ذات صلة</h4><ul><li><a href="https://moe.gov.sa" target="_blank" rel="noopener">وزارة التعليم ↗</a></li><li><a href="https://schools.madrasati.sa" target="_blank" rel="noopener">منصة مدرستي ↗</a></li></ul></div>
+<div><h4>الاتصال</h4><ul><li>وحدة توجيه الطالبات</li><li>مدارس الذكر الأهلية</li><li>موجهة الطالبات: نهى محمد أحمد الأحمدي</li></ul></div>
+</div><div class="low"><span>اتزان · منصة التوجيه الطلابي · قيم تُبنى ووعي يرتقي</span><span><a href="/admin" id="ftLogin" style="opacity:.8">دخول الموظفات</a><a href="#home" id="ftLogout" data-staff hidden style="opacity:.8;margin-inline-start:12px">تسجيل الخروج</a></span></div></div></footer>
 <div class="toast" id="toast"><span id="toastText"></span></div>
 
 <script>
@@ -980,6 +996,16 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
+  var LASTUP = "28/11/2026 - 04:10 م بتوقيت السعودية";
+  (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
+  document.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
+    var pg = (location.hash || "#home").slice(1) || "home", val = +b.dataset.fb, msg = document.getElementById("fbMsg");
+    var btns = document.querySelectorAll("#fbk [data-fb]"); btns.forEach(function(x){ x.disabled = true; });
+    msg.textContent = "شكرًا لك على رأيك 🌸";
+    if(isStaff || !DB || !myId) return;
+    DB.doc("visits/"+myId).get().then(function(d){ var o = d.exists ? d.data() : {}; var fb = Object.assign({}, o.fb || {}); fb[pg] = val; o.fb = fb; if(!o.first) o.first = new Date().toISOString(); return DB.doc("visits/"+myId).set(o); }).catch(function(){});
+  });
   function route(){
     var h = (location.hash || "#home").slice(1);
     if(views.indexOf(h) < 0) h = "home";
@@ -993,6 +1019,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     if(h === "staff" && typeof refreshDash === "function") refreshDash();
     if(h === "scales" && typeof scalesDraw === "function") scalesDraw();
     if(h === "tforms" && typeof tformsDraw === "function") tformsDraw();
+    var fbb = document.querySelectorAll("#fbk [data-fb]"); fbb.forEach(function(x){ x.disabled = false; }); var fm = document.getElementById("fbMsg"); if(fm) fm.textContent = "";
     window.scrollTo(0,0);
   }
   window.addEventListener("hashchange", function(){ if(typeof curPid !== "undefined" && curPid){ curPid = null; progDetail(); } });
@@ -3434,6 +3461,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     inboxDraw(); bookDraw(); scTableDraw(); renderList();
     onColl("inbox", function(sn){ inbox = flatOwn(sn).sort(function(a,b){ return b.id - a.id; }); applyStatus(); inboxDraw(); nfCheck("inbox", inbox, function(r){ return r.k === "شكر وتقدير" ? "رسالة شكر وتقدير جديدة" : r.u ? "استشارة عاجلة" : "رسالة جديدة ("+r.k+")"; }); refreshDash(); });
     if(isStaff && isCounselor) onColl("audit", function(sn){ AUD = sn.docs.map(function(d){ return d.data(); }).filter(function(x){ return x && x.t; }).sort(function(a,b){ return (b.t || 0) - (a.t || 0); }); audDraw(); });
+    if(isStaff && isCounselor){ try{ DB.collection("visits").onSnapshot(function(sn){ var y = 0, n = 0; sn.docs.forEach(function(d){ var f = (d.data() || {}).fb || {}; Object.keys(f).forEach(function(k){ if(f[k]) y++; else n++; }); }); var el = $("#fbStat"); if(el){ el.hidden = false; el.textContent = "رأي الزوار: مفيدة " + arNum(y) + " · غير مفيدة " + arNum(n); } }, function(){}); }catch(e){} }
     if(isStaff && isCounselor) onDoc("lists/plans", function(sn){ PLANS = sn.exists ? (sn.data().p || {}) : {}; try{ remDraw(); }catch(e){} });
     onColl("lagRows", function(sn){ LAGS = sn.docs.map(function(d){ return d.data(); }); lagDraw(); wkDraw(); try{ nmDraw(); remSync(); if($("#d-rem") && !$("#d-rem").hidden) remDraw(); }catch(e){} nfCheck("lag", LAGS.map(function(d){ return Object.assign({}, d, {_ts:d.at}); }), function(d){ return "أرسلت "+(d.n || "معلمة")+" بيانات جديدة"; }, function(d){ return (d.n || "") + "|" + d.at; }); });
     onDoc("inboxStatus/main", function(sn){ statusMap = (sn.exists && sn.data().map) || {}; applyStatus(); inboxDraw(); refreshDash(); });
@@ -3464,7 +3492,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
         if(seen !== today()){
           DB.doc("visits/"+myId).get().then(function(d){
             var o = d.exists ? d.data() : {}; var now = new Date().toISOString();
-            return DB.doc("visits/"+myId).set({first:o.first || now, last:now, n:(+o.n || 0) + 1});
+            o.first = o.first || now; o.last = now; o.n = (+o.n || 0) + 1; return DB.doc("visits/"+myId).set(o);
           }).then(function(){ try{ sessionStorage.setItem("itzanVisit", today()); }catch(e){} setTimeout(pull, 600); }, function(){ pull(); });
         } else pull();
       } else pull();
