@@ -1016,7 +1016,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "28/11/2026 - 07:00 م بتوقيت السعودية";
+  var LASTUP = "28/11/2026 - 06:10 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -1668,18 +1668,19 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       crit.map(function(r){
         var its = PL_CRIT.filter(function(no){ var v = +(r.a || "").charAt(no - 1); return isProb(PL_ITEMS[no - 1], v) || v === 3; })
           .map(function(no){ var v = +(r.a || "").charAt(no - 1); return '<li>'+esc(PL_ITEMS[no - 1].t)+' — <b>'+PL_ANS[v - 1]+'</b></li>'; }).join("");
-        return '<tr><td>'+(r.n ? esc(r.n) + matchTag(r.n) : '<span class="hint">بدون اسم</span>')+'</td><td>'+esc(PL_GR[r.g] || "")+'</td><td><ul class="plain">'+its+'</ul></td><td>'+esc(r.d || "")+'</td></tr>';
+        return '<tr><td>'+(r.n ? esc(r.n) + matchTag(r.n) : '<span class="hint">بدون اسم</span>')+'</td><td>'+esc(PL_GR[r.g] || "")+'</td><td><ul class="plain">'+its+'</ul></td><td>'+esc(plDT(r))+'</td></tr>';
       }).join("")+'</tbody></table></div>' : '<p class="hint">لا توجد حالات.</p>';
 
     h += '<h3 class="section-title">الاستجابات الفردية</h3><div class="card scroll"><table class="pltab"><thead><tr><th>الطالبة</th><th>الصف</th><th>العمر</th><th>عدد المشكلات</th><th>أحيانًا</th><th>التاريخ</th><th></th></tr></thead><tbody>'+
       rows.map(function(r){
         var pl = plProbList(r), full = pl.filter(function(x){ return x.v !== 3; }).length;
-        return '<tr><td>'+(r.n ? esc(r.n) + matchTag(r.n) : '<span class="hint">بدون اسم</span>')+'</td><td>'+esc(PL_GR[r.g] || "")+'</td><td>'+arNum(r.age || "—")+'</td><td>'+arNum(full)+'</td><td>'+arNum(pl.length - full)+'</td><td>'+esc(r.d || "")+'</td>'+
+        return '<tr><td>'+(r.n ? esc(r.n) + matchTag(r.n) : '<span class="hint">بدون اسم</span>')+'</td><td>'+esc(PL_GR[r.g] || "")+'</td><td>'+arNum(r.age || "—")+'</td><td>'+arNum(full)+'</td><td>'+arNum(pl.length - full)+'</td><td>'+esc(plDT(r))+'</td>'+
           '<td><details><summary class="hint" style="cursor:pointer">عرض</summary><ul class="plain" style="font-size:13px">'+
           pl.map(function(x){ return '<li>'+arNum(x.it.no)+'. '+esc(x.it.t)+' — <b>'+PL_ANS[x.v - 1]+'</b></li>'; }).join("")+'</ul></details>'+(isCounselor && r._o ? ' <button type="button" class="x" data-pldel="'+esc(r._o)+'|'+esc(r.id)+'">'+(plDelAsk === r._o+'|'+r.id ? 'اضغطي للتأكيد: حذف نهائي' : 'حذف')+'</button>' : '')+'</td></tr>';
       }).join("")+'</tbody></table></div>';
     box.innerHTML = h;
   }
+  function plDT(r){ var t = ""; try{ if(r.ts) t = new Date(r.ts).toLocaleTimeString("ar-SA", {hour:"numeric", minute:"2-digit", hour12:true, timeZone:"Asia/Riyadh"}); }catch(e){} return (r.d || "") + (t ? " — " + t : ""); }
   var plDelAsk = "";
   document.addEventListener("click", async function(e){
     var b = e.target.closest && e.target.closest("[data-pldel]"); if(!b) return;
@@ -1709,7 +1710,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var head = ["الاسم","الصف","العمر","التاريخ"].concat(PL_INFO.map(function(q){ return q.t; })).concat(PL_ITEMS.map(function(it){ return it.no + ". " + it.t; }));
     var L = [head];
     rows.forEach(function(r){
-      L.push([r.n || "", PL_GR[r.g] || "", r.age || "", r.d || ""].concat(PL_INFO.map(function(q){ var v = (r.info || {})[q.k] || ""; var x = (r.info || {})[q.k + "_x"]; return x ? v + " (" + x + ")" : v; }))
+      L.push([r.n || "", PL_GR[r.g] || "", r.age || "", plDT(r)].concat(PL_INFO.map(function(q){ var v = (r.info || {})[q.k] || ""; var x = (r.info || {})[q.k + "_x"]; return x ? v + " (" + x + ")" : v; }))
         .concat(PL_ITEMS.map(function(it, idx){ var v = +(r.a || "").charAt(idx); return v ? PL_ANS[v - 1] : ""; })));
     });
     csvSave("استجابات-قائمة-المشكلات" + (plGrade ? "-" + PL_GR[plGrade] : "") + ".csv", L);
@@ -1801,7 +1802,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     b += wdP("هي الحالات التي أشارت فيها الطالبة إلى وجود مشكلة أو «أحيانًا» في إحدى العبارات الحساسة. يُتعامل معها بسرية تامة.", {z:22});
     b += crit.length ? wdTbl(["الطالبة","الصف","العبارات الحساسة","التاريخ"], crit.map(function(r){
       var its = PL_CRIT.filter(function(no){ var v = +(r.a || "").charAt(no - 1); return isProb(PL_ITEMS[no - 1], v) || v === 3; }).map(function(no){ return PL_ITEMS[no - 1].t + " (" + PL_ANS[+(r.a || "").charAt(no - 1) - 1] + ")"; }).join("؛ ");
-      return [r.n || "بدون اسم", PL_GR[r.g] || "", its, r.d || ""]; }), [2000, 1300, 4300, 1300]) : wdP("لا توجد حالات.");
+      return [r.n || "بدون اسم", PL_GR[r.g] || "", its, plDT(r)]; }), [2000, 1300, 4300, 1300]) : wdP("لا توجد حالات.");
     b += H1("٨. التحليل والتوصيات", true);
     b += H2("أولًا: أهم النتائج");
     if(n){
