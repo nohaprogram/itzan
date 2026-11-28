@@ -1016,7 +1016,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "28/11/2026 - 06:10 م بتوقيت السعودية";
+  var LASTUP = "28/11/2026 - 07:00 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -1676,10 +1676,22 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
         var pl = plProbList(r), full = pl.filter(function(x){ return x.v !== 3; }).length;
         return '<tr><td>'+(r.n ? esc(r.n) + matchTag(r.n) : '<span class="hint">بدون اسم</span>')+'</td><td>'+esc(PL_GR[r.g] || "")+'</td><td>'+arNum(r.age || "—")+'</td><td>'+arNum(full)+'</td><td>'+arNum(pl.length - full)+'</td><td>'+esc(r.d || "")+'</td>'+
           '<td><details><summary class="hint" style="cursor:pointer">عرض</summary><ul class="plain" style="font-size:13px">'+
-          pl.map(function(x){ return '<li>'+arNum(x.it.no)+'. '+esc(x.it.t)+' — <b>'+PL_ANS[x.v - 1]+'</b></li>'; }).join("")+'</ul></details></td></tr>';
+          pl.map(function(x){ return '<li>'+arNum(x.it.no)+'. '+esc(x.it.t)+' — <b>'+PL_ANS[x.v - 1]+'</b></li>'; }).join("")+'</ul></details>'+(isCounselor && r._o ? ' <button type="button" class="x" data-pldel="'+esc(r._o)+'|'+esc(r.id)+'">'+(plDelAsk === r._o+'|'+r.id ? 'اضغطي للتأكيد: حذف نهائي' : 'حذف')+'</button>' : '')+'</td></tr>';
       }).join("")+'</tbody></table></div>';
     box.innerHTML = h;
   }
+  var plDelAsk = "";
+  document.addEventListener("click", async function(e){
+    var b = e.target.closest && e.target.closest("[data-pldel]"); if(!b) return;
+    var key = b.dataset.pldel;
+    if(plDelAsk !== key){ plDelAsk = key; plStats(); return; }
+    plDelAsk = ""; var p = key.split("|");
+    try{
+      var ref = DB.doc("scaleResults/" + p[0]), sn = await ref.get(), items = (sn.exists && sn.data().items) || [];
+      await ref.set({items: items.filter(function(i){ return String(i.id) !== p[1]; })});
+      audit("حذف استجابة", "قائمة المشكلات"); toast("حُذفت الاستجابة");
+    }catch(er){ toast("تعذّر الحذف"); }
+  });
   function csvCell(v){ v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function csvSave(name, lines){
     var blob = new Blob(["﻿" + lines.map(function(l){ return l.map(csvCell).join(","); }).join("\r\n")], {type:"text/csv;charset=utf-8"});
@@ -3767,7 +3779,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     onColl("lagRows", function(sn){ LAGS = sn.docs.map(function(d){ return d.data(); }); lagDraw(); wkDraw(); try{ nmDraw(); remSync(); if($("#d-rem") && !$("#d-rem").hidden) remDraw(); }catch(e){} nfCheck("lag", LAGS.map(function(d){ return Object.assign({}, d, {_ts:d.at}); }), function(d){ return "أرسلت "+(d.n || "معلمة")+" بيانات جديدة"; }, function(d){ return (d.n || "") + "|" + d.at; }); });
     onDoc("inboxStatus/main", function(sn){ statusMap = (sn.exists && sn.data().map) || {}; applyStatus(); inboxDraw(); refreshDash(); });
     onColl("bookings", function(sn){ bookings = flat(sn); bookDraw(); nfCheck("book", bookings, function(){ return "حجز جديد"; }); refreshDash(); });
-    onColl("scaleResults", function(sn){ var all = flat(sn).sort(function(a,b){ return b.id - a.id; }); scResults = all.filter(function(r){ return r.k !== "pl"; }); PL = all.filter(function(r){ return r.k === "pl"; }); scTableDraw(); refreshDash(); plStats(); });
+    onColl("scaleResults", function(sn){ var all = flatOwn(sn).sort(function(a,b){ return b.id - a.id; }); scResults = all.filter(function(r){ return r.k !== "pl"; }); PL = all.filter(function(r){ return r.k === "pl"; }); scTableDraw(); refreshDash(); plStats(); });
     onDoc("lists/main", function(sn){
       if(!sn.exists) return;
       var d = sn.data(), js = JSON.stringify([d.students || [], d.teachers || []]);
