@@ -514,6 +514,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
         <button class="btn small ghost" type="button" id="plImport">استيراد استجابات (من الاستبانة المستقلة)</button><input type="file" id="plImpFile" accept=".json,application/json" hidden>
         <button class="btn small ghost" type="button" id="plCsvStats">تنزيل التفريغ (Excel)</button>
         <button class="btn small ghost" type="button" id="plCsvAll">تنزيل جميع الاستجابات (Excel)</button>
+        <button class="btn small" type="button" id="plWord">التقرير الشامل (Word)</button>
         <button class="btn small ghost" type="button" id="plPrint">طباعة التقرير / PDF</button>
       </div>
       <div class="tabs noprint" id="plGrTabs" role="group" aria-label="الصف">
@@ -1001,7 +1002,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "28/11/2026 - 04:50 م بتوقيت السعودية";
+  var LASTUP = "28/11/2026 - 05:35 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -1691,6 +1692,114 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     $$("#plReport details").forEach(function(d){ d.open = true; });
     document.body.classList.add("plprint"); window.print();
     setTimeout(function(){ document.body.classList.remove("plprint"); }, 500);
+  });
+
+  /* التقرير الشامل لقائمة المشكلات (Word) */
+  var PL_REC = {
+    sch:["مراجعة أبرز المشكلات الدراسية مع إدارة المدرسة والمعلمات ووضع خطة علاجية للمتعثرات.","تفعيل برامج مهارات الاستذكار وتنظيم الوقت وإدارة الاختبارات.","التنسيق مع المعلمات لتنويع أساليب الشرح وتعزيز الدافعية للتعلم."],
+    psy:["إجراء مقابلات فردية للطالبات اللاتي أشرن إلى مشكلات نفسية، والتحويل إلى المختص عند الحاجة.","تنفيذ برامج جماعية في إدارة الانفعالات والتوتر وبناء الثقة بالنفس.","تعزيز بيئة مدرسية آمنة تشجّع الطالبات على طلب المساندة."],
+    car:["تكثيف برامج التوجيه المهني والجامعي وتعريف الطالبات بالتخصصات والمسارات.","عقد لقاءات مع خريجات وجهات مهنية لربط الميول بسوق العمل.","مساندة الطالبات في اتخاذ قرار المسار والتخصص بالاستعانة بمقاييس الميول."],
+    soc:["تنفيذ برامج في مهارات التواصل وحل الخلافات وخفض التنمر.","متابعة الطالبات اللاتي يعانين من العزلة أو ضعف العلاقات بمجموعات دعم الأقران.","نشر ثقافة الاحترام والتسامح من خلال الأنشطة الصفية واللاصفية."],
+    fam:["تفعيل مجالس أولياء الأمور وتقديم لقاءات توعوية عن الحوار الأسري ودعم الأبناء.","التواصل المباشر مع أسر الحالات التي أشارت إلى صعوبات أسرية بسرية تامة.","التنسيق مع الجهات المختصة عند وجود ظروف أسرية تحتاج إلى دعم."]
+  };
+  function wdX(t){ return String(t == null ? "" : t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function wdP(t, o){ o = o || {}; var z = o.z || 24, col = o.col ? '<w:color w:val="'+o.col+'"/>' : '';
+    return '<w:p><w:pPr><w:bidi/>'+(o.keep ? '<w:keepNext/>' : '')+(o.pb ? '<w:pageBreakBefore/>' : '')+(o.c ? '<w:jc w:val="center"/>' : '')+'<w:spacing w:before="'+(o.bf == null ? 60 : o.bf)+'" w:after="'+(o.af == null ? 60 : o.af)+'"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>'+(o.b ? '<w:b/><w:bCs/>' : '')+col+'<w:sz w:val="'+z+'"/><w:szCs w:val="'+z+'"/><w:rtl/></w:rPr><w:t xml:space="preserve">'+wdX(t)+'</w:t></w:r></w:p>'; }
+  function wdTbl(head, rows, W){
+    var bd = '<w:top w:val="single" w:sz="4" w:color="72957A"/><w:left w:val="single" w:sz="4" w:color="72957A"/><w:bottom w:val="single" w:sz="4" w:color="72957A"/><w:right w:val="single" w:sz="4" w:color="72957A"/><w:insideH w:val="single" w:sz="4" w:color="72957A"/><w:insideV w:val="single" w:sz="4" w:color="72957A"/>';
+    var tot = W.reduce(function(a, b){ return a + b; }, 0);
+    var t = '<w:tbl><w:tblPr><w:tblW w:w="'+tot+'" w:type="dxa"/><w:jc w:val="center"/><w:bidiVisual/><w:tblBorders>'+bd+'</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>'+W.map(function(w){ return '<w:gridCol w:w="'+w+'"/>'; }).join("")+'</w:tblGrid>';
+    [head].concat(rows).forEach(function(r, i){
+      t += '<w:tr>'+(i === 0 ? '<w:trPr><w:tblHeader/></w:trPr>' : '<w:trPr><w:cantSplit/></w:trPr>')+r.map(function(c, j){ return '<w:tc><w:tcPr><w:tcW w:w="'+W[j]+'" w:type="dxa"/>'+(i === 0 ? '<w:shd w:val="clear" w:color="auto" w:fill="DDF0EA"/>' : '')+'</w:tcPr>'+wdP(c, {b:i === 0, z:20, bf:40, af:40})+'</w:tc>'; }).join("")+'</w:tr>';
+    });
+    return t + '</w:tbl>' + wdP("", {z:12});
+  }
+  function plWordBuild(){
+    if(!window.JSZip) throw new Error("jszip");
+    var rows = PL.slice(), n = rows.length, st = itemStats(rows);
+    var hij = new Date().toLocaleDateString("ar-SA-u-ca-islamic-umalqura", {year:"numeric", month:"long", day:"numeric"});
+    var PLUM = "801850", NAVY = "363052";
+    var H1 = function(t, pb){ return wdP(t, {b:true, z:30, col:PLUM, keep:true, bf:240, af:100, pb:pb}); }, H2 = function(t){ return wdP(t, {b:true, z:26, col:NAVY, keep:true, bf:160, af:60}); };
+    var byG = {"1":0,"2":0,"3":0}; rows.forEach(function(r){ if(byG[r.g] !== undefined) byG[r.g]++; });
+    var dom = PL_DOM.map(function(d, di){ var s2 = st.filter(function(x){ return x.it.dom === di; }); var avg = s2.reduce(function(a, x){ return a + x.sc; }, 0) / (s2.length || 1); return {k:d.k, t:d.t, avg:Math.round(avg * 10) / 10, s:s2}; });
+    var domSorted = dom.slice().sort(function(a, b){ return b.avg - a.avg; });
+    var top = st.slice().sort(function(a, b){ return b.sc - a.sc; }).slice(0, 10);
+    var crit = rows.filter(function(r){ return PL_CRIT.some(function(no){ var it = PL_ITEMS[no - 1], v = +(r.a || "").charAt(no - 1); return isProb(it, v) || v === 3; }); });
+    var lv = function(p){ return lvl(p)[1]; }, ap = function(x){ return arPct(x); };
+    var b = "";
+    b += wdP("مدارس الذكر الأهلية", {c:true, b:true, z:32, col:PLUM, bf:1400});
+    b += wdP("المرحلة الثانوية – وحدة توجيه الطالبات", {c:true, z:26, col:NAVY});
+    b += wdP("التقرير الشامل لنتائج قائمة المشكلات الطلابية", {c:true, b:true, z:44, col:PLUM, bf:900, af:100});
+    b += wdP("العام الدراسي ١٤٤٨هـ", {c:true, z:28, col:NAVY});
+    b += wdP("إعداد: موجهة الطالبات نهى محمد عاتق الأحمدي", {c:true, z:26, bf:900});
+    b += wdP("تاريخ الإعداد: " + hij, {c:true, z:24});
+    b += wdP("سري — للاستخدام الداخلي لوحدة التوجيه الطلابي", {c:true, z:22, col:"A02068", bf:600});
+    b += H1("١. مقدمة وأهداف التقرير", true);
+    b += wdP("يعرض هذا التقرير نتائج تطبيق قائمة المشكلات الطلابية (وفق نسخة وزارة التعليم ١٤٤٥هـ) على طالبات المرحلة الثانوية بمدارس الذكر الأهلية، بهدف التعرف على أبرز المشكلات التي تواجه الطالبات في المجالات المدرسية والنفسية والمهنية والاجتماعية والأسرية، وبناء خطة إرشادية مبنية على بيانات واقعية.");
+    b += wdP("أهداف التقرير:", {b:true});
+    ["تحديد ترتيب المجالات حسب شدة المشكلات.","رصد أبرز المشكلات في كل مجال وفي كل صف دراسي.","التعرّف على الحالات التي تستدعي متابعة فردية.","اقتراح توصيات وبرامج إرشادية مناسبة."].forEach(function(t, i){ b += wdP((i + 1 < 10 ? arNum(i + 1) : i + 1) + ". " + t); });
+    b += H1("٢. منهجية التطبيق والعينة");
+    b += wdP("طُبّقت القائمة إلكترونيًا عبر منصة «اتزان» بسرية تامة. وتتكوّن القائمة من " + arNum(PL_ITEMS.length) + " عبارة موزّعة على " + arNum(PL_DOM.length) + " مجالات، وتُجاب بـ «نعم» أو «لا» أو «أحيانًا». ويُحسب «معدل المشكلة» للعبارة بنسبة الطالبات اللاتي اخترن الإجابة الدالة على وجود المشكلة، مضافًا إليها نصف نسبة «أحيانًا». وتُصنَّف الدرجة: ٥٠٪ فأكثر مرتفعة، ومن ٣٠٪ إلى أقل من ٥٠٪ متوسطة، وأقل من ٣٠٪ منخفضة.");
+    b += wdP("عدد الاستجابات: " + arNum(n), {b:true});
+    b += wdTbl(["الصف","عدد المجيبات","النسبة"], Object.keys(PL_GR).map(function(g){ return [PL_GR[g], arNum(byG[g]), ap(pct(byG[g], n))]; }).concat([["الإجمالي", arNum(n), ap(n ? 100 : 0)]]), [3400, 2600, 2400]);
+    if(!n) b += wdP("ملاحظة: لا توجد استجابات مسجّلة حتى الآن، وستمتلئ جداول التقرير تلقائيًا بعد إجابة الطالبات.", {col:"A02068"});
+    b += H1("٣. النتائج العامة", true);
+    b += H2("٣-١ ترتيب المجالات حسب شدة المشكلات");
+    b += wdTbl(["الترتيب","المجال","عدد العبارات","معدل المشكلة","المستوى"], domSorted.map(function(d, i){ return [arNum(i + 1), d.t, arNum(d.s.length), ap(d.avg), lv(d.avg)]; }), [1100, 2900, 1500, 1700, 1500]);
+    b += H2("٣-٢ أبرز ١٠ مشكلات");
+    b += wdTbl(["م","العبارة","المجال","معدل المشكلة","المستوى"], top.map(function(x, i){ return [arNum(i + 1), x.it.t + (x.it.pos ? " (المشكلة: لا)" : ""), PL_DOM[x.it.dom].t.replace("المشكلات ", ""), ap(x.sc), lv(x.sc)]; }), [600, 4300, 1500, 1500, 1100]);
+    b += H1("٤. المقارنة بين الصفوف الدراسية", true);
+    var gKeys = Object.keys(PL_GR), gSt = {}; gKeys.forEach(function(g){ gSt[g] = itemStats(rows.filter(function(r){ return r.g === g; })); });
+    b += H2("٤-١ معدل المشكلة لكل مجال حسب الصف");
+    b += wdTbl(["المجال"].concat(gKeys.map(function(g){ return PL_GR[g]; })), PL_DOM.map(function(d, di){ return [d.t].concat(gKeys.map(function(g){ if(!byG[g]) return "—"; var s2 = gSt[g].filter(function(x){ return x.it.dom === di; }); return ap(Math.round(s2.reduce(function(a, x){ return a + x.sc; }, 0) / (s2.length || 1) * 10) / 10); })); }), [2900, 1800, 1800, 1800]);
+    b += H2("٤-٢ أعلى ٣ مشكلات في كل صف");
+    gKeys.forEach(function(g){
+      b += wdP(PL_GR[g] + ":", {b:true, keep:true});
+      if(!byG[g]){ b += wdP("لا توجد استجابات."); return; }
+      gSt[g].slice().sort(function(a, c){ return c.sc - a.sc; }).slice(0, 3).forEach(function(x, i){ b += wdP(arNum(i + 1) + ". " + x.it.t + " — " + ap(x.sc)); });
+    });
+    b += H1("٥. تفصيل نتائج المجالات", true);
+    dom.forEach(function(d, di){
+      b += H2("٥-" + arNum(di + 1) + " " + d.t + " (المتوسط " + ap(d.avg) + " — " + lv(d.avg) + ")");
+      b += wdTbl(["م","العبارة","نعم","لا","أحيانًا","المعدل"], d.s.map(function(x){ return [arNum(x.it.no), x.it.t + (x.it.pos ? " (المشكلة: لا)" : ""), arNum(x.y), arNum(x.no), arNum(x.s), ap(x.sc)]; }), [600, 4300, 900, 900, 1000, 1100]);
+    });
+    b += H1("٦. المعلومات العامة للطالبات", true);
+    var ages = rows.map(function(r){ return +r.age; }).filter(function(x){ return x > 0; });
+    if(ages.length) b += wdP("متوسط العمر: " + arNum((ages.reduce(function(a, c){ return a + c; }, 0) / ages.length).toFixed(1)) + " سنة (من " + arNum(Math.min.apply(null, ages)) + " إلى " + arNum(Math.max.apply(null, ages)) + ").");
+    PL_INFO.forEach(function(q){
+      var cnt = {}; q.o.forEach(function(o){ cnt[o] = 0; }); rows.forEach(function(r){ var v = r.info && r.info[q.k]; if(v) cnt[v] = (cnt[v] || 0) + 1; });
+      b += H2(q.t);
+      b += wdTbl(["الخيار","العدد","النسبة"], Object.keys(cnt).map(function(o){ return [o, arNum(cnt[o]), ap(pct(cnt[o], n))]; }), [4600, 1800, 1800]);
+    });
+    b += H1("٧. الحالات التي تحتاج متابعة فردية (سري)", true);
+    b += wdP("هي الحالات التي أشارت فيها الطالبة إلى وجود مشكلة أو «أحيانًا» في إحدى العبارات الحساسة. يُتعامل معها بسرية تامة.", {z:22});
+    b += crit.length ? wdTbl(["الطالبة","الصف","العبارات الحساسة","التاريخ"], crit.map(function(r){
+      var its = PL_CRIT.filter(function(no){ var v = +(r.a || "").charAt(no - 1); return isProb(PL_ITEMS[no - 1], v) || v === 3; }).map(function(no){ return PL_ITEMS[no - 1].t + " (" + PL_ANS[+(r.a || "").charAt(no - 1) - 1] + ")"; }).join("؛ ");
+      return [r.n || "بدون اسم", PL_GR[r.g] || "", its, r.d || ""]; }), [2000, 1300, 4300, 1300]) : wdP("لا توجد حالات.");
+    b += H1("٨. التحليل والتوصيات", true);
+    b += H2("أولًا: أهم النتائج");
+    if(n){
+      b += wdP("• المجال الأعلى من حيث شدة المشكلات: " + domSorted[0].t + " بمعدل " + ap(domSorted[0].avg) + " (" + lv(domSorted[0].avg) + ").");
+      b += wdP("• المجال الأقل: " + domSorted[domSorted.length - 1].t + " بمعدل " + ap(domSorted[domSorted.length - 1].avg) + ".");
+      b += wdP("• أبرز مشكلة على مستوى المدرسة: «" + top[0].it.t + "» بمعدل " + ap(top[0].sc) + ".");
+      b += wdP("• عدد الحالات التي تحتاج متابعة فردية: " + arNum(crit.length) + " طالبة (" + ap(pct(crit.length, n)) + " من المجيبات).");
+    } else b += wdP("ستُكتب أهم النتائج تلقائيًا عند وجود استجابات.");
+    b += H2("ثانيًا: التوصيات المقترحة");
+    var shown = n ? domSorted.slice(0, 3) : domSorted.slice(0, 3);
+    shown.forEach(function(d){ b += wdP(d.t + ":", {b:true, keep:true}); (PL_REC[d.k] || []).forEach(function(t){ b += wdP("• " + t); }); });
+    b += wdP("توصيات عامة:", {b:true, keep:true});
+    ["مقابلة الحالات التي تحتاج متابعة فردية خلال أسبوعين وفتح ملف إرشادي لكل حالة.","إدراج أبرز المشكلات في الخطة السنوية لبرامج التوجيه الطلابي.","إعادة تطبيق القائمة في نهاية العام لقياس أثر البرامج.","مشاركة النتائج العامة (دون أسماء) مع الإدارة والمعلمات لدعم القرارات."].forEach(function(t){ b += wdP("• " + t); });
+    b += wdP("موجهة الطالبات: نهى محمد عاتق الأحمدي          مديرة المدرسة: فاتن عبدالله اللبان", {z:22, bf:500});
+    var doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+b+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1000" w:bottom="1000" w:left="1000" w:header="500" w:footer="500" w:gutter="0"/><w:bidi/></w:sectPr></w:body></w:document>';
+    var z = new JSZip();
+    z.file("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+    z.file("_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+    z.file("word/document.xml", doc);
+    return z.generateAsync({type:"uint8array", compression:"DEFLATE"});
+  }
+  $("#plWord").addEventListener("click", async function(){
+    try{ await repSave("التقرير الشامل لقائمة المشكلات الطلابية.docx", await plWordBuild()); toast("تم تنزيل التقرير الشامل"); audit("تنزيل", "التقرير الشامل لقائمة المشكلات"); }
+    catch(e){ if(e && e.code === "declined") return; toast("تعذر تجهيز التقرير"); }
   });
   $("#plImport").addEventListener("click", function(){ $("#plImpFile").click(); });
   $("#plImpFile").addEventListener("change", function(){
