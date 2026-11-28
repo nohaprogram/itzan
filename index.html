@@ -185,6 +185,11 @@ a.hub:hover{border-color:var(--brand)}
 .back{display:inline-block;margin-bottom:10px;font-size:14px;text-decoration:none}
 .duties{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start}
 details.duty{border-radius:24px;padding:4px 20px;color:var(--fg)}
+/* حركة الإبراز عند الوقوف على البطاقة */
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .card,.hst,.stat,details.duty,.hub{transition:transform .22s ease,box-shadow .22s ease}
+  .card:hover,.hst:hover,.stat:hover,details.duty:hover,a.hub:hover{transform:translateY(-6px) scale(1.035);box-shadow:0 16px 30px rgba(54,48,82,.16);position:relative;z-index:2}
+}
 details.duty:nth-child(4n+1){background:var(--lilac)}
 details.duty:nth-child(4n+2){background:var(--mint)}
 details.duty:nth-child(4n+3){background:var(--sky)}
