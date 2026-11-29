@@ -68,6 +68,12 @@
   window.ITZAN_EVALS = {
     SCALE:SCALE, Q:Q, DEFAULT:DEFAULT,
     GR:{"1":"أول ثانوي","2":"ثاني ثانوي","3":"ثالث ثانوي"},
+    // توزيع الاستبانات على الصفوف (صفحة /s/١ و /s/٢ و /s/٣)
+    GSETS:{
+      "1":["tahyia","dafiya","youm-watani","cartoon","khamis-riyadi"],
+      "2":["nafas","kiswa-bahi","youm-muallim","khamis-riyadi"],
+      "3":["wasaya-luqman","kashf-mubakkir","takreem","khamis-riyadi"]
+    },
     list:function(doc){ var l = doc && doc.list; return (l && l.length) ? l : DEFAULT.slice(); },
     slugOk:function(s){ return /^[a-z0-9][a-z0-9-]{1,40}$/.test(s); }
   };

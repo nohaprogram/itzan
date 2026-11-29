@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>استبانات التقييم — توجيه الطالبات</title>
+<link rel="icon" href="/itzan-mark-sq.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&family=Baloo+Bhaijaan+2:wght@600;700&display=swap">
+<style>
+:root{--bg:#FBFEFD;--surface:#FFFFFF;--fg:#363052;--muted:#675F82;--line:#E3EDEA;--brand:#801850;--sage:#72957A;--soft:#E4F3EF;--accent-soft:#F8E6EF;
+  --f-display:'Baloo Bhaijaan 2','Tajawal',system-ui,sans-serif;--f-body:'Tajawal',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.7;padding:0 16px 40px}
+h1,h2,h3{font-family:var(--f-display);line-height:1.4;margin:0}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #C9605A;outline-offset:2px}
+.wrap{max-width:680px;margin-inline:auto}
+.head{text-align:center;padding:26px 0 18px}
+.head .logo{display:block;width:96px;height:auto;margin:0 auto 8px}
+.head small{display:block;color:var(--muted);font-size:14px}
+.head .kind{display:inline-block;margin-top:6px;background:var(--soft);color:var(--sage);font-weight:700;border-radius:999px;padding:2px 14px;font-size:14px}
+.head h1{font-size:25px;color:var(--brand);margin:6px 0 8px}
+.head p{color:var(--muted);font-size:15px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 2px 14px rgba(114,149,122,.08);margin-bottom:14px}
+.card h2{font-size:18px;color:var(--sage);margin-bottom:6px}
+.radios{display:flex;gap:8px;flex-wrap:wrap}
+.radios label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-weight:400;cursor:pointer;background:var(--bg);font-size:14.5px}
+.radios label:has(input:checked){background:var(--accent-soft);border-color:var(--brand);color:var(--brand);font-weight:700}
+.radios input{accent-color:var(--brand)}
+.q{padding:12px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-size:15.5px;margin-bottom:8px;display:flex;gap:8px;align-items:flex-start}
+.qn{flex:none;min-width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--sage);display:grid;place-items:center;font-size:13px;font-weight:700}
+.q.miss{background:#FFF6F4;border-radius:14px;padding-inline:8px}
+.stars{display:flex;gap:6px;direction:ltr;justify-content:center}
+.stars button{border:0;background:none;font-size:34px;line-height:1;cursor:pointer;color:#D9D3E4;padding:2px}
+.stars button.on{color:#E0A93B}
+textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:14px;padding:9px 12px;background:var(--bg);resize:vertical}
+label.block{display:grid;gap:6px;font-weight:500;font-size:15px;margin-top:10px}
+.btn{border:0;border-radius:999px;padding:11px 26px;background:var(--brand);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--soft);color:var(--sage)}
+.btn:disabled{opacity:.6;cursor:wait}
+.center{text-align:center}
+.hint{color:var(--muted);font-size:14px}
+.toast{position:fixed;inset-inline:16px;bottom:20px;margin-inline:auto;max-width:420px;background:var(--fg);color:#fff;border-radius:16px;padding:10px 16px;text-align:center;opacity:0;transform:translateY(20px);transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.off{background:var(--accent-soft);border-radius:16px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+@media (max-width:480px){.radios label{padding:5px 11px;font-size:14px}}
+.lst{display:grid;gap:10px;margin-top:8px}
+.it{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px 16px;text-decoration:none;color:var(--fg);box-shadow:0 2px 14px rgba(114,149,122,.08)}
+.it:hover{border-color:var(--sage);transform:translateY(-2px);transition:.15s}
+.it .n{flex:none;width:32px;height:32px;border-radius:50%;background:var(--soft);color:var(--sage);display:grid;place-items:center;font-weight:700}
+.it .t{flex:1;font-weight:700}.it .k{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.it .go{color:var(--brand);font-weight:700;white-space:nowrap}
+.it.done{background:var(--soft)}.it.done .n{background:var(--sage);color:#fff}.it.done .go{color:var(--sage)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <img src="/itzan-mark-sq.png" alt="شعار اتزان" class="logo">
+    <small>مدارس الذكر الأهلية · المرحلة الثانوية · توجيه الطالبات</small>
+    <span class="kind" id="kind" hidden></span>
+    <h1 id="title">استبانات التقييم</h1>
+    <p id="intro">رأيكِ يهمنا. أجيبي عن الاستبانات التي حضرتِ برامجها وفعالياتها، وهي بدون اسم.</p>
+  </header>
+  <div id="msg" class="card center" hidden></div>
+  <div class="lst" id="lst"></div>
+  <p class="hint center" id="foot" hidden style="margin-top:14px"></p>
+</div>
+<script src="/config.js"></script>
+<script src="/backend.js"></script>
+<script src="/evals.js"></script>
+<script>
+(function(){
+  "use strict";
+  var EV = window.ITZAN_EVALS;
+  function $(q){ return document.querySelector(q); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function arNum(n){ return String(n).replace(/\d/g, function(d){ return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
+  var g = (location.pathname.split("/")[2] || "").replace(/[^0-9]/g, "") || (new URLSearchParams(location.search).get("g") || "");
+  function fin(){ $("#lst").hidden = true; $("#msg").hidden = false; $("#msg").innerHTML = '<p>الرابط غير صحيح. تأكدي من الرابط الذي أرسلته موجهة الطالبات.</p>'; }
+  if(!EV.GSETS[g]){ fin(); return; }
+  $("#kind").textContent = EV.GR[g]; $("#kind").hidden = false;
+  $("#title").textContent = "استبانات التقييم — " + EV.GR[g];
+  document.title = "استبانات التقييم — " + EV.GR[g];
+  function doneKey(s){ return "itzan.ev." + s; }
+  function isDone(s){ try{ return localStorage.getItem(doneKey(s)) === "1"; }catch(e){ return false; } }
+  function draw(list){
+    var items = EV.GSETS[g].map(function(s){ return list.filter(function(x){ return x.s === s; })[0]; }).filter(function(x){ return x && x.on !== false; });
+    if(!items.length){ $("#lst").innerHTML = '<div class="card center"><p>لا توجد استبانات متاحة الآن.</p></div>'; return; }
+    $("#lst").innerHTML = items.map(function(x, i){
+      var d = isDone(x.s);
+      return '<a class="it'+(d ? ' done' : '')+'" href="/e/'+esc(x.s)+'?g='+esc(g)+'"><span class="n">'+(d ? '✓' : arNum(i + 1))+'</span><span class="t">'+esc(x.n)+'<span class="k">'+(EV.Q[x.ty] && x.ty === "event" ? "فعالية" : "برنامج")+'</span></span><span class="go">'+(d ? 'تمت' : 'ابدئي ‹')+'</span></a>';
+    }).join("");
+    var f = $("#foot"); f.hidden = false; f.textContent = "عدد الاستبانات: " + arNum(items.length) + " · بعد كل استبانة ارجعي لهذه الصفحة وأكملي البقية.";
+  }
+  draw(EV.list(null));
+  (async function(){
+    try{ var u = await claude.use("user"), DB = await claude.use("db"); if(!DB || !u) return;
+      var sn = await DB.doc("config/evals").get(); if(sn.exists) draw(EV.list(sn.data())); }catch(e){}
+  })();
+})();
+</script>
+</body>
+</html>

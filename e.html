@@ -67,6 +67,7 @@ label.block{display:grid;gap:6px;font-weight:500;font-size:15px;margin-top:10px}
   <div id="done" class="card center" hidden>
     <h2 style="color:var(--brand)">شكرًا لكِ 🌷</h2>
     <p style="margin:8px 0 14px">وصل تقييمك إلى موجهة الطالبات، وسنستفيد منه في تطوير برامجنا وفعالياتنا.</p>
+    <p><a class="btn" id="backList" href="/s/1" style="display:none;text-decoration:none;margin-bottom:10px">العودة لقائمة استبانات صفي</a></p>
     <button class="btn ghost" type="button" id="again">تعبئة جديدة (لطالبة أخرى)</button>
   </div>
 </div>
@@ -133,6 +134,7 @@ label.block{display:grid;gap:6px;font-weight:500;font-size:15px;margin-top:10px}
       Qs.open.map(function(t, i){ return '<label class="block" for="o'+i+'">'+esc(t)+'<textarea id="o'+i+'" maxlength="600"></textarea></label>'; }).join("")+'</div>';
     h += '<div class="center"><button class="btn" type="submit" id="send">إرسال التقييم</button></div>';
     $("#form").innerHTML = h; $("#form").hidden = false; rating = 0; paintStars();
+    try{ var pg = new URLSearchParams(location.search).get("g"); if(pg && EV.GR[pg]){ var gi = document.querySelector('input[name="g"][value="'+pg+'"]'); if(gi) gi.checked = true; } }catch(e){}
   }
   var RT = ["","ضعيف","مقبول","جيد","جيد جدًا","ممتاز"];
   function paintStars(){
@@ -154,7 +156,9 @@ label.block{display:grid;gap:6px;font-weight:500;font-size:15px;margin-top:10px}
     if(pt) rec.pt = pt;
     var btn = $("#send"); btn.disabled = true; btn.textContent = "جارٍ الإرسال…";
     save(rec).then(function(){
+      try{ localStorage.setItem("itzan.ev." + item.s, "1"); }catch(x){}
       $("#form").hidden = true; $("#done").hidden = false; window.scrollTo(0, 0);
+      try{ var bg = new URLSearchParams(location.search).get("g"); if(bg && EV.GR[bg]){ var bk = $("#backList"); bk.href = "/s/" + bg; bk.style.display = "inline-block"; } }catch(x){}
     }, function(){
       toast("تعذّر الإرسال. تأكدي من اتصال الإنترنت ثم اضغطي «إرسال» مرة أخرى.");
       btn.disabled = false; btn.textContent = "إرسال التقييم";

@@ -25,6 +25,14 @@
       "destination": "/h.html"
     },
     {
+      "source": "/s/:g",
+      "destination": "/s.html"
+    },
+    {
+      "source": "/s/:g/",
+      "destination": "/s.html"
+    },
+    {
       "source": "/e/:slug",
       "destination": "/api/ev?s=:slug"
     },

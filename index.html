@@ -1031,7 +1031,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "28/11/2026 - 06:00 م بتوقيت السعودية";
+  var LASTUP = "29/11/2026 - 06:20 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -1887,6 +1887,12 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   function evLinksDraw(){
     var box = $("#evLinks"); if(!box) return;
     var h = '';
+    h += '<h3 class="section-title">روابط الصفوف <span class="hint">(رابط واحد لكل صف فيه استباناته)</span></h3><div class="card scroll"><table class="pltab"><thead><tr><th>الصف</th><th>الاستبانات</th><th>الرابط</th><th></th></tr></thead><tbody>'+
+      Object.keys(EV.GR).map(function(g){
+        var L = (EV.GSETS[g] || []).map(function(sl){ return EVL.filter(function(x){ return x.s === sl && x.on !== false; })[0]; }).filter(Boolean);
+        return '<tr><td><b>'+esc(EV.GR[g])+'</b></td><td>'+arNum(L.length)+'</td><td><span dir="ltr" style="font-size:13px;white-space:nowrap">/s/'+g+'</span></td>'+
+          '<td style="white-space:nowrap"><button type="button" class="btn small" data-evgcopy="'+g+'">نسخ رابط الصف</button></td></tr>';
+      }).join("")+'</tbody></table><p class="hint" style="margin-top:8px">تظهر نتائج كل استبانة مفصولة حسب الصف من زر «النتائج» ثم اختيار الصف.</p></div>';
     ["prog","event"].forEach(function(ty){
       var L = EVL.filter(function(x){ return x.ty === ty; });
       h += '<h3 class="section-title">'+(ty === "prog" ? "البرامج" : "الفعاليات")+' <span class="hint">('+arNum(L.length)+')</span></h3>';
@@ -1984,8 +1990,9 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     evCopy(t, "تم نسخ جميع الروابط");
   });
   document.addEventListener("click", function(e){
-    var b = e.target.closest && e.target.closest("[data-evcopy],[data-evres],[data-evtog],[data-evren],[data-evdel],[data-evrdel]"); if(!b) return;
+    var b = e.target.closest && e.target.closest("[data-evgcopy],[data-evcopy],[data-evres],[data-evtog],[data-evren],[data-evdel],[data-evrdel]"); if(!b) return;
     var d = b.dataset;
+    if(d.evgcopy){ var gl = (EV.GSETS[d.evgcopy] || []).map(function(sl){ return EVL.filter(function(x){ return x.s === sl && x.on !== false; })[0]; }).filter(Boolean); evCopy("استبانات تقييم البرامج والفعاليات — " + EV.GR[d.evgcopy] + " (" + gl.length + "):\n" + location.origin + "/s/" + d.evgcopy + "\n" + gl.map(function(x, i){ return (i + 1) + ". " + x.n; }).join("\n"), "تم نسخ رابط " + EV.GR[d.evgcopy]); return; }
     if(d.evcopy){ evCopy((evType(d.evcopy) === "event" ? "استبانة تقييم فعالية: " : "استبانة تقييم برنامج: ") + evName(d.evcopy) + "\n" + evUrl(d.evcopy), "تم نسخ الاسم والرابط"); return; }
     if(d.evres){ evView = "res"; evSelS = d.evres; evDraw(); $("#d-surv").scrollIntoView({behavior:"smooth"}); return; }
     if(d.evtog){ EVL = EVL.map(function(x){ return x.s === d.evtog ? Object.assign({}, x, {on:x.on === false}) : x; }); evSave().then(function(){ toast("تم الحفظ"); }); evDraw(); return; }
