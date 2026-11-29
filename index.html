@@ -1986,7 +1986,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-evcopy],[data-evres],[data-evtog],[data-evren],[data-evdel],[data-evrdel]"); if(!b) return;
     var d = b.dataset;
-    if(d.evcopy){ evCopy(evUrl(d.evcopy)); return; }
+    if(d.evcopy){ evCopy((evType(d.evcopy) === "event" ? "استبانة تقييم فعالية: " : "استبانة تقييم برنامج: ") + evName(d.evcopy) + "\n" + evUrl(d.evcopy), "تم نسخ الاسم والرابط"); return; }
     if(d.evres){ evView = "res"; evSelS = d.evres; evDraw(); $("#d-surv").scrollIntoView({behavior:"smooth"}); return; }
     if(d.evtog){ EVL = EVL.map(function(x){ return x.s === d.evtog ? Object.assign({}, x, {on:x.on === false}) : x; }); evSave().then(function(){ toast("تم الحفظ"); }); evDraw(); return; }
     if(d.evren){ var x = EVL.filter(function(i){ return i.s === d.evren; })[0]; var nn = x && prompt("الاسم الجديد:", x.n); if(nn && nn.trim()){ x.n = nn.trim(); evSave().then(function(){ toast("تم تعديل الاسم"); }); evDraw(); } return; }

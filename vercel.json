@@ -26,11 +26,11 @@
     },
     {
       "source": "/e/:slug",
-      "destination": "/e.html"
+      "destination": "/api/ev?s=:slug"
     },
     {
       "source": "/e/:slug/",
-      "destination": "/e.html"
+      "destination": "/api/ev?s=:slug"
     }
   ],
   "headers": [
