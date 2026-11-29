@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>استبانة تقييم — توجيه الطالبات</title>
+<link rel="icon" href="/itzan-mark-sq.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&family=Baloo+Bhaijaan+2:wght@600;700&display=swap">
+<style>
+:root{--bg:#FBFEFD;--surface:#FFFFFF;--fg:#363052;--muted:#675F82;--line:#E3EDEA;--brand:#801850;--sage:#72957A;--soft:#E4F3EF;--accent-soft:#F8E6EF;
+  --f-display:'Baloo Bhaijaan 2','Tajawal',system-ui,sans-serif;--f-body:'Tajawal',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.7;padding:0 16px 40px}
+h1,h2,h3{font-family:var(--f-display);line-height:1.4;margin:0}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #C9605A;outline-offset:2px}
+.wrap{max-width:680px;margin-inline:auto}
+.head{text-align:center;padding:26px 0 18px}
+.head .logo{display:block;width:96px;height:auto;margin:0 auto 8px}
+.head small{display:block;color:var(--muted);font-size:14px}
+.head .kind{display:inline-block;margin-top:6px;background:var(--soft);color:var(--sage);font-weight:700;border-radius:999px;padding:2px 14px;font-size:14px}
+.head h1{font-size:25px;color:var(--brand);margin:6px 0 8px}
+.head p{color:var(--muted);font-size:15px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 2px 14px rgba(114,149,122,.08);margin-bottom:14px}
+.card h2{font-size:18px;color:var(--sage);margin-bottom:6px}
+.radios{display:flex;gap:8px;flex-wrap:wrap}
+.radios label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-weight:400;cursor:pointer;background:var(--bg);font-size:14.5px}
+.radios label:has(input:checked){background:var(--accent-soft);border-color:var(--brand);color:var(--brand);font-weight:700}
+.radios input{accent-color:var(--brand)}
+.q{padding:12px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-size:15.5px;margin-bottom:8px;display:flex;gap:8px;align-items:flex-start}
+.qn{flex:none;min-width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--sage);display:grid;place-items:center;font-size:13px;font-weight:700}
+.q.miss{background:#FFF6F4;border-radius:14px;padding-inline:8px}
+.stars{display:flex;gap:6px;direction:ltr;justify-content:center}
+.stars button{border:0;background:none;font-size:34px;line-height:1;cursor:pointer;color:#D9D3E4;padding:2px}
+.stars button.on{color:#E0A93B}
+textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:14px;padding:9px 12px;background:var(--bg);resize:vertical}
+label.block{display:grid;gap:6px;font-weight:500;font-size:15px;margin-top:10px}
+.btn{border:0;border-radius:999px;padding:11px 26px;background:var(--brand);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--soft);color:var(--sage)}
+.btn:disabled{opacity:.6;cursor:wait}
+.center{text-align:center}
+.hint{color:var(--muted);font-size:14px}
+.toast{position:fixed;inset-inline:16px;bottom:20px;margin-inline:auto;max-width:420px;background:var(--fg);color:#fff;border-radius:16px;padding:10px 16px;text-align:center;opacity:0;transform:translateY(20px);transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.off{background:var(--accent-soft);border-radius:16px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+@media (max-width:480px){.radios label{padding:5px 11px;font-size:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <img src="/itzan-mark-sq.png" alt="شعار اتزان" class="logo">
+    <small>مدارس الذكر الأهلية · المرحلة الثانوية · توجيه الطالبات</small>
+    <span class="kind" id="kind" hidden></span>
+    <h1 id="title">استبانة تقييم</h1>
+    <p id="intro"></p>
+  </header>
+  <div id="offNote" class="off" hidden>الاستبانة غير متصلة بقاعدة البيانات الآن، فلن تُحفظ الإجابات. أبلغي موجهة الطالبات.</div>
+  <div id="msg" class="card center" hidden></div>
+  <form id="form" hidden novalidate></form>
+  <div id="done" class="card center" hidden>
+    <h2 style="color:var(--brand)">شكرًا لكِ 🌷</h2>
+    <p style="margin:8px 0 14px">وصل تقييمك إلى موجهة الطالبات، وسنستفيد منه في تطوير برامجنا وفعالياتنا.</p>
+    <button class="btn ghost" type="button" id="again">تعبئة جديدة (لطالبة أخرى)</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/config.js"></script>
+<script src="/backend.js"></script>
+<script src="/evals.js"></script>
+<script>
+(function(){
+  "use strict";
+  var EV = window.ITZAN_EVALS;
+  function $(q){ return document.querySelector(q); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function arNum(n){ return String(n).replace(/\d/g, function(d){ return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
+  function nid(){ return Date.now()*1000 + Math.floor(Math.random()*1000); }
+  var tt; function toast(m){ var t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(function(){ t.classList.remove("show"); }, 3500); }
+  var fmtShort = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {day:"numeric", month:"long"});
+
+  var slug = decodeURIComponent((location.pathname.split("/")[2] || "")).toLowerCase().replace(/[^a-z0-9-]/g, "");
+  if(!slug) slug = (new URLSearchParams(location.search).get("s") || "").toLowerCase();
+
+  var DB = null, myId = null, item = null, Qs = null, rating = 0;
+  var ready = (async function(){
+    try{ var u = await claude.use("user"); DB = await claude.use("db"); if(u) myId = await u.id(); }catch(e){ DB = null; }
+    if(!DB || !myId) $("#offNote").hidden = false;
+    var cfg = null;
+    if(DB){ try{ var sn = await DB.doc("config/evals").get(); if(sn.exists) cfg = sn.data(); }catch(e){} }
+    return EV.list(cfg);
+  })();
+
+  async function save(rec){
+    await ready;
+    if(!DB || !myId) throw new Error("offline");
+    var ref = DB.doc("scaleResults/" + myId), cur = await ref.get();
+    var items = (cur.exists && cur.data() && cur.data().items) ? cur.data().items.slice() : [];
+    items.push(rec);
+    await ref.set({items:items});
+  }
+  function msg(h){ $("#msg").innerHTML = h; $("#msg").hidden = false; $("#form").hidden = true; }
+
+  function radios(name, opts){
+    return '<div class="radios" role="radiogroup">'+opts.map(function(o){
+      return '<label><input type="radio" name="'+name+'" value="'+esc(o[1])+'">'+esc(o[0])+'</label>';
+    }).join("")+'</div>';
+  }
+  function draw(){
+    var h = '', gr = Object.keys(EV.GR).map(function(g){ return [EV.GR[g], g]; });
+    h += '<div class="card"><h2>بياناتك</h2><div class="q" id="q_g"><div class="qt">الصف</div>'+radios("g", gr)+'</div>';
+    if(Qs.pt) h += '<div class="q" id="q_pt"><div class="qt">'+esc(Qs.pt.t)+'</div>'+radios("pt", Qs.pt.o.map(function(o){ return [o, o]; }))+'</div>';
+    h += '</div>';
+    var opts = EV.SCALE.map(function(t, i){ return [t, i + 1]; }).reverse();
+    Qs.sections.forEach(function(s){
+      h += '<div class="card"><h2>'+esc(s.t)+'</h2>';
+      s.items.forEach(function(t, i){
+        var no = s.from + i + 1;
+        h += '<div class="q" id="q'+no+'"><div class="qt"><span class="qn">'+arNum(no)+'</span>'+esc(t)+'</div>'+radios("a"+no, opts)+'</div>';
+      });
+      h += '</div>';
+    });
+    h += '<div class="card"><h2>'+esc(Qs.rate)+'</h2><div class="q" id="q_r" style="border:0"><div class="stars" id="stars" role="radiogroup" aria-label="'+esc(Qs.rate)+'">'+
+      [5,4,3,2,1].map(function(n){ return '<button type="button" data-r="'+n+'" aria-label="'+arNum(n)+' من ٥">★</button>'; }).join("")+
+      '</div><p class="hint" id="rateT" style="text-align:center;margin-top:4px">اضغطي على النجوم</p></div></div>';
+    h += '<div class="card"><h2>رأيك بكلماتك <span class="hint">(اختياري)</span></h2>'+
+      Qs.open.map(function(t, i){ return '<label class="block" for="o'+i+'">'+esc(t)+'<textarea id="o'+i+'" maxlength="600"></textarea></label>'; }).join("")+'</div>';
+    h += '<div class="center"><button class="btn" type="submit" id="send">إرسال التقييم</button></div>';
+    $("#form").innerHTML = h; $("#form").hidden = false; rating = 0; paintStars();
+  }
+  var RT = ["","ضعيف","مقبول","جيد","جيد جدًا","ممتاز"];
+  function paintStars(){
+    document.querySelectorAll("#stars button").forEach(function(b){ b.classList.toggle("on", +b.dataset.r <= rating); b.setAttribute("aria-pressed", +b.dataset.r === rating); });
+    var t = $("#rateT"); if(t) t.textContent = rating ? arNum(rating) + " من ٥ — " + RT[rating] : "اضغطي على النجوم";
+  }
+  $("#form").addEventListener("click", function(e){ var b = e.target.closest("[data-r]"); if(!b) return; rating = +b.dataset.r; paintStars(); $("#q_r").classList.remove("miss"); });
+  $("#form").addEventListener("change", function(e){ var q = e.target.closest(".q"); if(q) q.classList.remove("miss"); });
+  function val(n){ var c = document.querySelector('input[name="'+n+'"]:checked'); return c ? c.value : ""; }
+  $("#form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var miss = [], g = val("g"), pt = Qs.pt ? val("pt") : "", a = "";
+    if(!g) miss.push("q_g"); if(Qs.pt && !pt) miss.push("q_pt");
+    Qs.items.forEach(function(it){ var v = val("a" + it.no); if(!v) miss.push("q" + it.no); a += v || "0"; });
+    if(!rating) miss.push("q_r");
+    document.querySelectorAll(".q.miss").forEach(function(x){ x.classList.remove("miss"); });
+    if(miss.length){ miss.forEach(function(id){ var el = document.getElementById(id); if(el) el.classList.add("miss"); }); toast("أجيبي عن جميع العبارات واختاري التقييم العام"); document.getElementById(miss[0]).scrollIntoView({block:"center", behavior:"smooth"}); return; }
+    var rec = {id:nid(), k:"ev", s:item.s, ty:item.ty, g:g, a:a, r:rating, o:Qs.open.map(function(_, i){ return $("#o" + i).value.trim(); }), d:fmtShort.format(new Date()), ts:Date.now()};
+    if(pt) rec.pt = pt;
+    var btn = $("#send"); btn.disabled = true; btn.textContent = "جارٍ الإرسال…";
+    save(rec).then(function(){
+      $("#form").hidden = true; $("#done").hidden = false; window.scrollTo(0, 0);
+    }, function(){
+      toast("تعذّر الإرسال. تأكدي من اتصال الإنترنت ثم اضغطي «إرسال» مرة أخرى.");
+      btn.disabled = false; btn.textContent = "إرسال التقييم";
+    });
+  });
+  $("#again").addEventListener("click", function(){ $("#done").hidden = true; draw(); window.scrollTo(0, 0); });
+
+  ready.then(function(list){
+    item = list.filter(function(x){ return x.s === slug; })[0];
+    if(!item){ $("#title").textContent = "استبانة تقييم"; msg('<p>الرابط غير صحيح أو أن الاستبانة لم تعد متاحة.</p><p class="hint" style="margin-top:6px">تأكدي من الرابط الذي أرسلته موجهة الطالبات.</p>'); return; }
+    Qs = EV.Q[item.ty] || EV.Q.prog;
+    document.title = Qs.title + " — " + item.n;
+    $("#kind").textContent = Qs.title; $("#kind").hidden = false;
+    $("#title").textContent = item.n;
+    $("#intro").textContent = Qs.intro;
+    if(item.on === false){ msg('<p>انتهى استقبال الردود على هذه الاستبانة. شكرًا لاهتمامك 🌷</p>'); return; }
+    draw();
+  });
+})();
+</script>
+</body>
+</html>
