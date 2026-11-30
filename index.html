@@ -328,6 +328,9 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 .pltab th,.pltab td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
 .pltab th{color:var(--muted);font-weight:500}
 .pltab small{color:var(--muted)}
+.chd{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.chl{list-style:none;margin:0;padding:0;flex:1;min-width:150px;font-size:13.5px}
+.chl li{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}.chl li i{flex:none;width:12px;height:12px;border-radius:4px}.chl li span{flex:1}.chl li small{color:var(--muted);font-weight:400}
+.chc{overflow-x:auto;direction:ltr;text-align:center}.chc svg{display:inline-block}.chc text{font-family:inherit}
 .plinfo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .plinfo h4{margin:0 0 8px;font-size:15px}
 .plrow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:13.5px;margin-bottom:6px}
@@ -1037,7 +1040,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "30/11/2026 - 10:10 ص بتوقيت السعودية";
+  var LASTUP = "30/11/2026 - 10:30 ص بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -1922,6 +1925,28 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     box.innerHTML = h;
   }
 
+  /* مخططات SVG: قطاعات دائرية وأعمدة */
+  var CHC = ["#72957A","#801850","#E0A93B","#63B5A1","#363052","#C9605A"];
+  function chDonut(items, total){
+    var tot = items.reduce(function(a, x){ return a + x.v; }, 0); if(!tot) return '<p class="hint">لا بيانات.</p>';
+    var r = 52, c = 2 * Math.PI * r, off = 0, segs = '';
+    items.forEach(function(it){ var f = it.v / tot; if(!f) return; segs += '<circle cx="70" cy="70" r="'+r+'" fill="none" stroke="'+it.c+'" stroke-width="26" stroke-dasharray="'+(f * c).toFixed(2)+' '+(c - f * c).toFixed(2)+'" stroke-dashoffset="'+(-off * c).toFixed(2)+'" transform="rotate(-90 70 70)"><title>'+esc(it.l)+': '+arNum(it.v)+'</title></circle>'; off += f; });
+    return '<div class="chd"><svg viewBox="0 0 140 140" width="140" height="140" role="img" aria-label="مخطط دائري">'+segs+'<text x="70" y="68" text-anchor="middle" font-size="22" font-weight="700" fill="#363052">'+arNum(total != null ? total : tot)+'</text><text x="70" y="86" text-anchor="middle" font-size="10" fill="#675F82">المجموع</text></svg>'+
+      '<ul class="chl">'+items.map(function(it){ return '<li><i style="background:'+it.c+'"></i><span>'+esc(it.l)+'</span><b>'+arNum(it.v)+' <small>('+arPct(pct(it.v, tot))+')</small></b></li>'; }).join("")+'</ul></div>';
+  }
+  function chCols(items, max, fmt){
+    var n = items.length; if(!n) return ''; var step = n > 6 ? 56 : 84, bw = Math.min(46, step - 18), W = n * step, H = 170, top = 18, bot = 46, ph = H - top - bot;
+    max = max || Math.max.apply(null, items.map(function(x){ return x.v; }).concat([1]));
+    var g = '<line x1="0" y1="'+(top + ph)+'" x2="'+W+'" y2="'+(top + ph)+'" stroke="#CFE0DB"/>';
+    items.forEach(function(it, i){
+      var h = Math.max(it.v ? 3 : 0, it.v / max * ph), x = W - (i + 1) * step + (step - bw) / 2, y = top + ph - h, lb = String(it.l), cx = x + bw / 2;
+      if(lb.length > 14 && n > 3) lb = lb.slice(0, 13) + "…";
+      g += '<g><title>'+esc(it.l)+': '+esc(fmt ? fmt(it.v) : arNum(it.v))+'</title><rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw+'" height="'+h.toFixed(1)+'" rx="5" fill="'+(it.c || CHC[0])+'"></rect>'+
+        '<text x="'+cx.toFixed(1)+'" y="'+(y - 5).toFixed(1)+'" text-anchor="middle" font-size="12" font-weight="700" fill="#363052">'+esc(fmt ? fmt(it.v) : arNum(it.v))+'</text>'+
+        '<text x="'+cx.toFixed(1)+'" y="'+(top + ph + 16)+'" text-anchor="middle" font-size="11" fill="#363052">'+esc(lb)+'</text>'+(it.s ? '<text x="'+cx.toFixed(1)+'" y="'+(top + ph + 31)+'" text-anchor="middle" font-size="10" fill="#675F82">'+esc(it.s)+'</text>' : '')+'</g>';
+    });
+    return '<div class="chc"><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;max-width:'+Math.max(W, 300)+'px;height:auto" role="img" aria-label="مخطط أعمدة">'+g+'</svg></div>';
+  }
   function evOverview(){
     var used = EVL.filter(function(x){ return evRows(x.s).length; });
     if(!EVR.length) return '<p class="empty">لا توجد استجابات بعد. انسخي رابط البرنامج أو الفعالية من «الروابط والقائمة» وأرسليه للطالبات.</p>';
@@ -1933,7 +1958,8 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     h += '<h3 class="section-title">مقارنة البرامج والفعاليات</h3><div class="card scroll"><table class="pltab"><thead><tr><th>الاسم</th><th>النوع</th><th>الردود</th><th>التقييم العام</th><th>نسبة الموافقة</th><th style="width:22%"></th></tr></thead><tbody>'+
       used.map(function(x){ var rows = evRows(x.s), p = evAgree(rows, evAllIdx(x.ty)), l = evLvl(p);
         return '<tr><td><b>'+esc(x.n)+'</b></td><td>'+(x.ty === "prog" ? "برنامج" : "فعالية")+'</td><td>'+arNum(rows.length)+'</td><td>'+evStarTxt(evStars(rows))+'</td><td><span class="pill '+l[0]+'">'+arPct(p)+' · '+l[1]+'</span></td><td>'+bar(p, l[0])+'</td></tr>'; }).join("")+
-      '</tbody></table></div><p class="hint">نسبة الموافقة = نسبة الإجابات «موافقة» و«موافقة بشدة» من مجموع الإجابات على عبارات الاستبانة. التصنيف: ٨٠٪ فأكثر ممتاز، ٦٠–٧٩٪ جيد، أقل من ٦٠٪ يحتاج تطوير.</p>';
+      '</tbody></table></div>'+
+      '<div class="card"><h4>نسبة الموافقة لكل برنامج أو فعالية</h4>'+chCols(used.map(function(x){ var rows = evRows(x.s), p = evAgree(rows, evAllIdx(x.ty)), l = evLvl(p); return {l:x.n, v:p, c:({good:"#3E8F63", warn:"#E0A93B", bad:"#C9605A"})[l[0]], s:arNum(rows.length)+" ردًا"}; }), 100, function(v){ return arPct(v); })+'</div><p class="hint">نسبة الموافقة = نسبة الإجابات «موافقة» و«موافقة بشدة» من مجموع الإجابات على عبارات الاستبانة. التصنيف: ٨٠٪ فأكثر ممتاز، ٦٠–٧٩٪ جيد، أقل من ٦٠٪ يحتاج تطوير.</p>';
     return h;
   }
   function evDetail(s){
@@ -1948,12 +1974,14 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       '<div class="stat"><b>'+arPct(all)+'</b><span>نسبة الموافقة · '+evLvl(all)[1]+'</span></div>'+
       '<div class="stat"><b>'+esc(best[0].t)+'</b><span>المحور الأعلى</span></div>'+
       '<div class="stat"><b>'+esc(best[best.length - 1].t)+'</b><span>المحور الأدنى</span></div></div>';
-    h += '<div class="plinfo"><div class="card"><h4>توزيع الصفوف</h4>'+Object.keys(EV.GR).map(function(g){ var p = pct(byG[g], n); return '<div class="plrow"><span>'+EV.GR[g]+'</span><b>'+arNum(byG[g])+' <small>('+arPct(p)+')</small></b>'+bar(p, "brand")+'</div>'; }).join("")+'</div>';
+    h += '<div class="plinfo"><div class="card"><h4>توزيع الصفوف</h4>'+chDonut(Object.keys(EV.GR).map(function(g, i){ return {l:EV.GR[g], v:byG[g], c:CHC[i]}; }), n)+'</div>';
     var st = [0,0,0,0,0,0]; rows.forEach(function(r){ st[r.r || 0]++; });
-    h += '<div class="card"><h4>التقييم العام بالنجوم</h4>'+[5,4,3,2,1].map(function(k){ var p = pct(st[k], n); return '<div class="plrow"><span>'+arNum(k)+' ★</span><b>'+arNum(st[k])+' <small>('+arPct(p)+')</small></b>'+bar(p, "brand")+'</div>'; }).join("")+'</div>';
-    if(Q.pt){ h += '<div class="card"><h4>'+esc(Q.pt.t)+'</h4>'+Q.pt.o.map(function(o){ var c = rows.filter(function(r){ return r.pt === o; }).length, p = pct(c, n); return '<div class="plrow"><span>'+esc(o)+'</span><b>'+arNum(c)+' <small>('+arPct(p)+')</small></b>'+bar(p, "brand")+'</div>'; }).join("")+'</div>'; }
+    h += '<div class="card"><h4>التقييم العام بالنجوم</h4>'+chCols([5,4,3,2,1].map(function(k){ return {l:arNum(k)+" ★", v:st[k], c:k >= 4 ? "#72957A" : k === 3 ? "#E0A93B" : "#C9605A", s:arPct(pct(st[k], n))}; }), 0)+'</div>';
+    if(Q.pt){ h += '<div class="card"><h4>'+esc(Q.pt.t)+'</h4>'+chDonut(Q.pt.o.map(function(o, i){ return {l:o, v:rows.filter(function(r){ return r.pt === o; }).length, c:CHC[i]}; }), n)+'</div>'; }
+    var sc = [0,0,0,0,0,0]; rows.forEach(function(r){ for(var i = 0; i < Q.items.length; i++){ sc[+(r.a || "").charAt(i) || 0]++; } });
+    h += '<div class="card"><h4>توزيع الإجابات على جميع العبارات</h4>'+chDonut([5,4,3,2,1].map(function(k){ return {l:EV.SCALE[k - 1], v:sc[k], c:({5:"#3E8F63",4:"#72957A",3:"#E0A93B",2:"#E08A5A",1:"#C9605A"})[k]}; }))+'</div>';
     h += '</div>';
-    h += '<h3 class="section-title">المحاور</h3><div class="card"><table class="pltab"><thead><tr><th>المحور</th><th>المتوسط (من ٥)</th><th>نسبة الموافقة</th><th style="width:35%"></th></tr></thead><tbody>'+
+    h += '<h3 class="section-title">المحاور</h3><div class="card"><h4>نسبة الموافقة لكل محور</h4>'+chCols(secs.map(function(x){ var l = evLvl(x.p); return {l:x.t, v:x.p, c:({good:"#3E8F63", warn:"#E0A93B", bad:"#C9605A"})[l[0]], s:"المتوسط "+arNum(x.m.toFixed(2))}; }), 100, function(v){ return arPct(v); })+'<table class="pltab"><thead><tr><th>المحور</th><th>المتوسط (من ٥)</th><th>نسبة الموافقة</th><th style="width:35%"></th></tr></thead><tbody>'+
       secs.map(function(x){ var l = evLvl(x.p); return '<tr><td><b>'+esc(x.t)+'</b></td><td>'+arNum(x.m.toFixed(2))+'</td><td><span class="pill '+l[0]+'">'+arPct(x.p)+' · '+l[1]+'</span></td><td>'+bar(x.p, l[0])+'</td></tr>'; }).join("")+'</tbody></table></div>';
     h += '<h3 class="section-title">تفريغ العبارات</h3><div class="card scroll"><table class="pltab"><thead><tr><th>م</th><th>العبارة</th>'+EV.SCALE.slice().reverse().map(function(t){ return '<th>'+t+'</th>'; }).join("")+'<th>المتوسط</th><th>الموافقة</th></tr></thead><tbody>'+
       Q.items.map(function(it, i){
