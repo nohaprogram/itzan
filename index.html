@@ -1040,7 +1040,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "30/11/2026 - 10:50 ص بتوقيت السعودية";
+  var LASTUP = "30/11/2026 - 11:10 ص بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -1908,6 +1908,15 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   function evName(s){ var x = EVL.filter(function(i){ return i.s === s; })[0]; return x ? x.n : s; }
   function evType(s){ var x = EVL.filter(function(i){ return i.s === s; })[0]; return x ? x.ty : (EVR.filter(function(r){ return r.s === s; })[0] || {}).ty || "prog"; }
   function evStarTxt(v){ return v ? arNum(v.toFixed(1)) + ' <span style="color:#E0A93B">★</span>' : '—'; }
+  var EVAUTO = {"tahyia":"c0", "dafiya":"s1"};
+  function evPid(x){ return x.p !== undefined ? x.p : (EVAUTO[x.s] || ""); }
+  function evProgOpts(sel){ return '<option value="">— بدون —</option>'+[["c","البرامج الأساسية"],["s","حسب احتياج المدرسة"]].map(function(g){ return '<optgroup label="'+g[1]+'">'+Object.keys(PIDS).filter(function(k){ return k[0] === g[0]; }).map(function(k){ return '<option value="'+k+'"'+(k === sel ? ' selected' : '')+'>'+esc(PIDS[k].t)+'</option>'; }).join("")+'</optgroup>'; }).join(""); }
+  function evProgBox(pid){
+    var L = EVL.filter(function(x){ return evPid(x) === pid && x.on !== false; }); if(!L.length) return '';
+    return '<div class="card" style="margin:14px 0"><h3 style="margin:0 0 6px">رأيك يهمنا</h3><p class="hint" style="margin:0 0 8px">قيّمي هذا البرنامج أو فعالياته باستبانة قصيرة بدون اسم.</p>'+
+      L.map(function(x){ var rows = isStaff ? EVR.filter(function(r){ return r.s === x.s; }) : [];
+        return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><a class="btn small" href="/e/'+esc(x.s)+'">'+esc(x.n)+' ‹</a>'+(isStaff ? '<span class="hint">'+arNum(rows.length)+' رد · '+evStarTxt(evStars(rows))+'</span>' : '')+'</div>'; }).join("")+'</div>';
+  }
   function evSave(){
     if(!DB || !isCounselor){ toast("الحفظ متاح لموجهة الطالبات فقط"); return Promise.reject(); }
     return DB.doc("config/evals").set({list:EVL}).then(function(){ audit("تعديل", "قائمة استبانات البرامج والفعاليات"); }, function(e){ toast("تعذّر الحفظ"); throw e; });
@@ -1927,10 +1936,10 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       var L = EVL.filter(function(x){ return x.ty === ty; });
       h += '<h3 class="section-title">'+(ty === "prog" ? "البرامج" : "الفعاليات")+' <span class="hint">('+arNum(L.length)+')</span></h3>';
       if(!L.length){ h += '<p class="hint">لا يوجد.</p>'; return; }
-      h += '<div class="card scroll"><table class="pltab"><thead><tr><th>الاسم</th><th>الرابط</th><th>الردود</th><th>التقييم</th><th>الحالة</th><th></th></tr></thead><tbody>'+
+      h += '<div class="card scroll"><table class="pltab"><thead><tr><th>الاسم</th><th>البرنامج المرتبط</th><th>الرابط</th><th>الردود</th><th>التقييم</th><th>الحالة</th><th></th></tr></thead><tbody>'+
         L.map(function(x){
           var rows = EVR.filter(function(r){ return r.s === x.s; }), on = x.on !== false;
-          return '<tr><td><b>'+esc(x.n)+'</b></td><td><span dir="ltr" style="font-size:13px;white-space:nowrap">/e/'+esc(x.s)+'</span></td><td>'+arNum(rows.length)+'</td><td>'+evStarTxt(evStars(rows))+'</td>'+
+          return '<tr><td><b>'+esc(x.n)+'</b></td><td>'+(isCounselor ? '<select data-evlink="'+esc(x.s)+'" aria-label="البرنامج المرتبط" style="max-width:190px">'+evProgOpts(evPid(x))+'</select>' : esc(evPid(x) && PIDS[evPid(x)] ? PIDS[evPid(x)].t : "—"))+'</td><td><span dir="ltr" style="font-size:13px;white-space:nowrap">/e/'+esc(x.s)+'</span></td><td>'+arNum(rows.length)+'</td><td>'+evStarTxt(evStars(rows))+'</td>'+
             '<td><span class="pill '+(on ? 'good' : 'bad')+'">'+(on ? 'مفتوحة' : 'مغلقة')+'</span></td>'+
             '<td style="white-space:nowrap"><button type="button" class="btn small" data-evcopy="'+esc(x.s)+'">نسخ الرابط</button> '+
             '<button type="button" class="btn small ghost" data-evres="'+esc(x.s)+'">النتائج</button>'+
@@ -1985,7 +1994,8 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   }
   function evDetail(s){
     var ty = evType(s), Q = EV.Q[ty], rows = evRows(s), n = rows.length, h = '';
-    h += '<h3 class="section-title">'+esc(evName(s))+' <span class="hint">('+Q.title+')</span></h3>';
+    var lp = EVL.filter(function(i){ return i.s === s; })[0], lpid = lp ? evPid(lp) : "";
+    h += '<h3 class="section-title">'+esc(evName(s))+' <span class="hint">('+Q.title+')</span></h3>'+(lpid && PIDS[lpid] ? '<p class="hint">البرنامج المرتبط: <b>'+esc(PIDS[lpid].t)+'</b></p>' : '');
     if(!n) return h + '<p class="empty">لا توجد استجابات '+(evGrade ? 'لطالبات ' + EV.GR[evGrade] + ' ' : '')+'بعد. رابط الاستبانة: <b dir="ltr">'+esc(evUrl(s))+'</b></p>';
     var all = evAgree(rows, evAllIdx(ty)), secs = Q.sections.map(function(sec){ var idx = sec.items.map(function(_, i){ return sec.from + i; }); return {t:sec.t, p:evAgree(rows, idx), m:idx.reduce(function(a, i){ return a + evMean(rows, i); }, 0) / idx.length}; });
     var best = secs.slice().sort(function(a, b){ return b.p - a.p; });
@@ -2040,6 +2050,11 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   $("#evSub").addEventListener("click", function(e){ var b = e.target.closest("[data-v]"); if(!b) return; evView = b.dataset.v; evDraw(); });
   $("#evSel").addEventListener("change", function(){ evSelS = this.value; evResDraw(); });
   $("#evGr").addEventListener("change", function(){ evGrade = this.value; evResDraw(); });
+  document.addEventListener("change", function(e){
+    var sl = e.target.closest && e.target.closest("[data-evlink]"); if(!sl || !isCounselor) return;
+    EVL = EVL.map(function(x){ return x.s === sl.dataset.evlink ? Object.assign({}, x, {p:sl.value}) : x; });
+    evSave().then(function(){ toast("تم ربط الاستبانة"); }); try{ if(curPid) progDetail(); }catch(er){}
+  });
   $("#evCopyAll").addEventListener("click", function(){
     var t = ["prog","event"].map(function(ty){ var L = EVL.filter(function(x){ return x.ty === ty && x.on !== false; }); return L.length ? (ty === "prog" ? "استبانات تقييم البرامج:" : "استبانات تقييم الفعاليات:") + "\n" + L.map(function(x){ return "• " + x.n + "\n" + evUrl(x.s); }).join("\n") : ""; }).filter(Boolean).join("\n\n");
     evCopy(t, "تم نسخ جميع الروابط");
@@ -2931,7 +2946,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     if(!pid) return;
     var p = PIDS[pid], ph = phrasesFor(pid), gm = gamesFor(pid), alt = pid[0] === "s";
     var h = '<button class="btn small ghost" type="button" data-act="back">› عودة إلى البرامج</button>'+
-      '<div style="margin-top:14px"><span class="tag'+(alt?' alt':'')+'">'+(alt?'حسب احتياج المدرسة':'برنامج أساسي')+'</span><h2>'+esc(p.t)+'</h2><p class="lead">'+esc(p.d)+'</p></div>';
+      '<div style="margin-top:14px"><span class="tag'+(alt?' alt':'')+'">'+(alt?'حسب احتياج المدرسة':'برنامج أساسي')+'</span><h2>'+esc(p.t)+'</h2><p class="lead">'+esc(p.d)+'</p></div>'+evProgBox(pid);
     h += '<div class="zone zone-s"><h3>للطالبة</h3>'+
       '<div class="sub-h">عبارة تحفيزية</div><div class="phrase">'+esc(ph[phIdx % ph.length])+'</div><button class="btn small ghost" type="button" data-act="phr">عبارة أخرى</button>'+
       '<div class="sub-h">ألعاب وأنشطة</div>'+
