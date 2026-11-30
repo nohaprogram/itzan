@@ -1040,7 +1040,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "30/11/2026 - 10:30 ص بتوقيت السعودية";
+  var LASTUP = "30/11/2026 - 10:50 ص بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -1213,18 +1213,28 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
         '<div><button class="btn" type="submit">إضافة إلى '+LISTNAMES[listKey]+'</button></div>';
     }
   }
+  var edId = null;
+  function nameCell(x){ return edId === x.id ? '<input type="text" data-ned="'+x.id+'" value="'+esc(x.n)+'" aria-label="الاسم" style="min-width:180px;width:100%"> <button class="btn small" type="button" data-nsave="'+x.id+'">حفظ</button> <button class="x" type="button" data-ncancel="1">إلغاء</button>' : esc(x.n); }
+  function editBtn(x){ return isCounselor && edId !== x.id ? '<button class="x" data-nedit="'+x.id+'" type="button">تعديل</button> ' : ''; }
+  function nameDone(id){
+    var inp = document.querySelector('[data-ned="'+id+'"]'), v = inp ? inp.value.replace(/\s+/g, " ").trim() : ""; if(!v){ toast("اكتبي الاسم"); return; }
+    var old = "";
+    students.concat(teachers).forEach(function(x){ if(x.id === id){ old = x.n; x.n = v; } });
+    try{ var ch = false; Object.keys(DIS).forEach(function(k){ (DIS[k] || []).forEach(function(r){ if(String(r.id) === String(id) && r.n !== v){ r.n = v; ch = true; } }); }); if(ch) disSave(); }catch(e){}
+    edId = null; audit("تعديل اسم", old + " ← " + v); toast("تم تعديل الاسم"); renderList();
+  }
   function renderList(){
     var q = $("#listSearch").value.trim();
     var t = $("#listTable"), html;
     if(listKey === "t"){
       var rows = teachers.filter(function(x){ return !q || x.n.indexOf(q) >= 0; });
       html = '<thead><tr><th>#</th><th>الاسم</th><th>المهمة / المادة</th><th>الفصول</th><th></th></tr></thead><tbody>'+
-        (rows.length ? rows.map(function(x,i){ return '<tr><td>'+(i+1)+'</td><td>'+esc(x.n)+'</td><td>'+esc(x.sub)+'</td><td>'+esc(x.cls)+'</td><td><button class="x" data-del="'+x.id+'" type="button">حذف</button></td></tr>'; }).join("") : '<tr><td colspan="5" class="empty">لا توجد نتائج.</td></tr>')+'</tbody>';
+        (rows.length ? rows.map(function(x,i){ return '<tr><td>'+(i+1)+'</td><td>'+nameCell(x)+'</td><td>'+esc(x.sub)+'</td><td>'+esc(x.cls)+'</td><td>'+editBtn(x)+'<button class="x" data-del="'+x.id+'" type="button">حذف</button></td></tr>'; }).join("") : '<tr><td colspan="5" class="empty">لا توجد نتائج.</td></tr>')+'</tbody>';
     } else {
       var rs = students.filter(function(x){ return String(x.g) === listKey && (!q || x.n.indexOf(q) >= 0); });
       html = '<thead><tr><th>#</th><th>الاسم</th><th>الفصل</th><th>المتابعة</th><th></th></tr></thead><tbody>'+
         (rs.length ? rs.map(function(x,i){
-          return '<tr><td>'+(i+1)+'</td><td>'+esc(x.n)+'</td><td>'+esc(x.cls)+'</td><td>'+(isWeak(x)?'<span class="pill bad">متعثرة</span> <input type="text" data-wsub="'+x.id+'" value="'+esc(x.w||'')+'" placeholder="المادة أو المواد" aria-label="المادة المتعثرة" style="min-width:130px;width:150px"> <button class="x" data-unw="'+x.id+'" type="button">إزالة</button>':'<button class="x" data-wk="'+x.id+'" type="button">تحديد كمتعثرة</button>')+'</td><td><button class="x" data-del="'+x.id+'" type="button">حذف</button></td></tr>';
+          return '<tr><td>'+(i+1)+'</td><td>'+nameCell(x)+'</td><td>'+esc(x.cls)+'</td><td>'+(isWeak(x)?'<span class="pill bad">متعثرة</span> <input type="text" data-wsub="'+x.id+'" value="'+esc(x.w||'')+'" placeholder="المادة أو المواد" aria-label="المادة المتعثرة" style="min-width:130px;width:150px"> <button class="x" data-unw="'+x.id+'" type="button">إزالة</button>':'<button class="x" data-wk="'+x.id+'" type="button">تحديد كمتعثرة</button>')+'</td><td>'+editBtn(x)+'<button class="x" data-del="'+x.id+'" type="button">حذف</button></td></tr>';
         }).join("") : '<tr><td colspan="5" class="empty">لا توجد نتائج.</td></tr>')+'</tbody>';
     }
     t.innerHTML = html;
@@ -1234,6 +1244,17 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     listKey = b.dataset.k; $("#listSearch").value = ""; renderTabs(); renderAddForm(); renderList();
   });
   $("#listSearch").addEventListener("input", renderList);
+  $("#listTable").addEventListener("click", function(e){
+    var ed = e.target.closest("[data-nedit]"), sv = e.target.closest("[data-nsave]"), cn = e.target.closest("[data-ncancel]");
+    if(ed && isCounselor){ edId = +ed.dataset.nedit; renderList(); var i = document.querySelector("[data-ned]"); if(i) i.focus(); return; }
+    if(sv && isCounselor){ nameDone(+sv.dataset.nsave); return; }
+    if(cn){ edId = null; renderList(); return; }
+  });
+  $("#listTable").addEventListener("keydown", function(e){
+    var i = e.target.closest && e.target.closest("[data-ned]"); if(!i) return;
+    if(e.key === "Enter"){ e.preventDefault(); nameDone(+i.dataset.ned); }
+    else if(e.key === "Escape"){ edId = null; renderList(); }
+  });
   $("#listTable").addEventListener("click", function(e){
     var d = e.target.closest("[data-del]"); if(!d) return;
     var id = +d.dataset.del;
@@ -3520,14 +3541,15 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       var sg = dmSug(p);
       return '<div class="card" style="margin-bottom:8px"><b>'+esc(p.n)+'</b> <span class="hint">· '+esc(GRN[p.g] || "")+' · '+p.m.map(function(m){ return HM[m - 1]; }).join("، ")+'</span><div class="chips" style="margin-top:6px">'+
         (sg.length ? sg.map(function(x){ return '<button type="button" class="tab" data-dpick="'+i+'|'+esc(x.id)+'">'+esc(x.n)+' · '+esc(x.cls || "")+'</button>'; }).join("") : '<span class="hint">لا اقتراحات.</span>')+
-        '<button type="button" class="x" data-dpign="'+i+'">تجاهل</button></div></div>';
+        '<button type="button" class="btn small ghost" data-dpnew="'+i+'">إضافتها كطالبة جديدة</button> <button type="button" class="x" data-dpign="'+i+'">تجاهل</button></div></div>';
     }).join("") : '';
   }
   document.addEventListener("click", async function(e){
-    var t = e.target, ib = t.closest && t.closest("#disImpB"), pk = t.closest && t.closest("[data-dpick]"), ig = t.closest && t.closest("[data-dpign]");
-    if(!ib && !pk && !ig) return;
+    var t = e.target, ib = t.closest && t.closest("#disImpB"), pk = t.closest && t.closest("[data-dpick]"), ig = t.closest && t.closest("[data-dpign]"), nw = t.closest && t.closest("[data-dpnew]");
+    if(!ib && !pk && !ig && !nw) return;
     if(!isCounselor){ return; }
     if(pk){ var pp = pk.dataset.dpick.split("|"), p = PEND[+pp[0]], st = stu(pp[1]); if(!p || !st) return; dmAdd(st, p.m, 1448); PEND.splice(+pp[0], 1); disSave(); audit("مطابقة منضبطة", st.n); pendDraw(); disDraw(); return; }
+    if(nw){ var q = PEND[+nw.dataset.dpnew]; if(!q) return; var ns = {id:nid(), g:q.g, cls:(q.c && q.c[0]) || "", n:q.n, s:"", w:""}; students.push(ns); saveLists(); dmAdd(ns, q.m, 1448); PEND.splice(+nw.dataset.dpnew, 1); disSave(); audit("إضافة طالبة من كشف المنضبطات", q.n); pendDraw(); disDraw(); toast("أُضيفت للقائمة: "+q.n); return; }
     if(ig){ PEND.splice(+ig.dataset.dpign, 1); disSave(); pendDraw(); return; }
     if(!students.length){ toast("قوائم الطالبات لم تُحمَّل بعد، حاولي بعد قليل"); return; }
     $("#disImpM").textContent = "جارٍ الاستيراد…";
