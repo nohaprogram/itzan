@@ -567,6 +567,12 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   </div>
   <div id="d-dis" hidden>
     <h3 class="section-title">المنضبطات وشهادات الشكر</h3>
+    <div class="card" id="disImp">
+      <b>كشوف «انضباطي مسؤوليتي» — الفصل الأول ١٤٤٨هـ</b>
+      <p class="hint" style="margin:6px 0 10px">تُدخل أسماء الكشوف المصوَّرة (ربيع الأول وربيع الآخر وجمادى الأول) في قوائم الأشهر، وتُطابَق مع قوائم الطالبات. ما لم يتطابق يظهر أدناه لتختاري الطالبة الصحيحة. يمكن الضغط أكثر من مرة دون تكرار.</p>
+      <button class="btn" type="button" id="disImpB">استيراد الكشوف</button> <span class="hint" id="disImpM" role="status"></span>
+      <div id="disPend"></div>
+    </div>
     <div class="card form">
       <div class="row">
         <label for="disY">السنة (هـ)<select id="disY"></select></label>
@@ -1031,7 +1037,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "29/11/2026 - 06:20 م بتوقيت السعودية";
+  var LASTUP = "30/11/2026 - 10:10 ص بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3461,7 +3467,54 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     for(var t = 1; t <= 3; t++){ $("#trT").value = t; var r = trCompute(); if(r.ms.indexOf(cur) > -1 || t === 3){ if(r.done && r.names.length){ trToast = true; toast(arNum(r.names.length)+" طالبة منضبطة في جميع شهور الفصل "+["","الأول","الثاني"][t]+" — تجدينهن في تبويب «المنضبطات»"); } break; } }
     $("#trT").value = 1;
   }
-  function disSave(){ if(DB && isStaff && isCounselor) DB.doc("lists/disc").set({m:DIS, mons:MONS, tm:TM}).catch(function(){ toast("تعذّر الحفظ"); }); }
+  var PEND = [];
+  function dmTok(n){ return nrm(n).split(" ").filter(Boolean); }
+  function dmFind(r){
+    var q = dmTok(r.n); if(q.length < 2) return null;
+    var pools = [students.filter(function(x){ return r.c.indexOf(x.cls) > -1; }), students.filter(function(x){ return +x.g === r.g; })];
+    for(var i = 0; i < pools.length; i++){
+      var ex = pools[i].filter(function(x){ return nrm(x.n) === nrm(r.n); }); if(ex.length === 1) return ex[0];
+      var c = pools[i].filter(function(x){ var m = nrm(x.n); return q.every(function(p){ return m.indexOf(p) >= 0; }); }); if(c.length === 1) return c[0];
+    }
+    return null;
+  }
+  function dmSug(r){
+    var q = dmTok(r.n);
+    return students.filter(function(x){ return +x.g === r.g; }).map(function(x){ var ts = dmTok(x.n); return {x:x, s:q.filter(function(p){ return ts.indexOf(p) > -1; }).length + (r.c.indexOf(x.cls) > -1 ? .5 : 0)}; })
+      .filter(function(o){ return o.s >= 1; }).sort(function(a, b){ return b.s - a.s; }).slice(0, 4).map(function(o){ return o.x; });
+  }
+  function dmAdd(st, months, y){
+    months.forEach(function(mo){ var k = y+"-"+("0"+mo).slice(-2), l = DIS[k] = DIS[k] || []; if(!l.some(function(x){ return String(x.id) === String(st.id); })) l.push({id:st.id, n:st.n, cls:st.cls || ""}); });
+  }
+  function pendDraw(){
+    var el = $("#disPend"); if(!el) return;
+    el.innerHTML = PEND.length ? '<h4 style="margin:14px 0 6px">بانتظار مطابقتها ('+arNum(PEND.length)+')</h4>'+PEND.map(function(p, i){
+      var sg = dmSug(p);
+      return '<div class="card" style="margin-bottom:8px"><b>'+esc(p.n)+'</b> <span class="hint">· '+esc(GRN[p.g] || "")+' · '+p.m.map(function(m){ return HM[m - 1]; }).join("، ")+'</span><div class="chips" style="margin-top:6px">'+
+        (sg.length ? sg.map(function(x){ return '<button type="button" class="tab" data-dpick="'+i+'|'+esc(x.id)+'">'+esc(x.n)+' · '+esc(x.cls || "")+'</button>'; }).join("") : '<span class="hint">لا اقتراحات.</span>')+
+        '<button type="button" class="x" data-dpign="'+i+'">تجاهل</button></div></div>';
+    }).join("") : '';
+  }
+  document.addEventListener("click", async function(e){
+    var t = e.target, ib = t.closest && t.closest("#disImpB"), pk = t.closest && t.closest("[data-dpick]"), ig = t.closest && t.closest("[data-dpign]");
+    if(!ib && !pk && !ig) return;
+    if(!isCounselor){ return; }
+    if(pk){ var pp = pk.dataset.dpick.split("|"), p = PEND[+pp[0]], st = stu(pp[1]); if(!p || !st) return; dmAdd(st, p.m, 1448); PEND.splice(+pp[0], 1); disSave(); audit("مطابقة منضبطة", st.n); pendDraw(); disDraw(); return; }
+    if(ig){ PEND.splice(+ig.dataset.dpign, 1); disSave(); pendDraw(); return; }
+    if(!students.length){ toast("قوائم الطالبات لم تُحمَّل بعد، حاولي بعد قليل"); return; }
+    $("#disImpM").textContent = "جارٍ الاستيراد…";
+    try{
+      var d = await (await fetch("/disc-1448-1.json", {cache:"no-store"})).json(), ok = 0, no = 0;
+      d.rows.forEach(function(r){
+        var st = dmFind(r);
+        if(st){ ok++; dmAdd(st, r.m, d.y); }
+        else{ no++; if(!PEND.some(function(p){ return nrm(p.n) === nrm(r.n) && p.g === r.g; })) PEND.push({n:r.n, g:r.g, c:r.c, m:r.m}); }
+      });
+      disSave(); audit("استيراد كشوف المنضبطات", "الفصل الأول ١٤٤٨"); pendDraw(); disDraw();
+      $("#disImpM").textContent = "طُوبقت "+arNum(ok)+" طالبة وأُدخلت في الأشهر، و"+arNum(no)+" بانتظار مطابقتك.";
+    }catch(er){ $("#disImpM").textContent = "تعذّر الاستيراد."; }
+  });
+  function disSave(){ if(DB && isStaff && isCounselor) DB.doc("lists/disc").set({m:DIS, mons:MONS, tm:TM, pend:PEND}).catch(function(){ toast("تعذّر الحفظ"); }); }
   function monDraw(){
     var el = $("#monList"); if(!el) return;
     el.innerHTML = teachers.map(function(t){ var on = MONS.indexOf(String(t.id)) > -1; return '<button type="button" class="tab" data-mon="'+esc(t.id)+'" aria-pressed="'+on+'">'+esc(t.n)+'</button>'; }).join("");
@@ -3895,7 +3948,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       if(sn.exists && sn.data().items && sn.data().items.length){ HST = sn.data().items.map(function(x){ var ov = x.ov === undefined ? (/لقاءات الأمهات|مجالس/.test(x.l) ? 6 : /استضاف/.test(x.l) ? 3 : 0) : (+x.ov || 0); return {l:x.l, s:x.s || "", m:x.m || 0, n:ov > 0 ? ov : (x.n || 0), ov:ov, auto:x.a || [], ic:x.ic || "star"}; }); if(isStaff){ hstCalc(); } hstDraw(); }
     });
     if(isStaff){
-      onDoc("lists/disc", function(sn){ var d0 = sn.exists ? sn.data() : {}; DIS = d0.m || {}; MONS = d0.mons || []; TM = d0.tm || {}; myMon = !!(myTid() && MONS.indexOf(myTid()) > -1); nomShowTab(); if(myMon) nomLoad(); if($("#d-dis") && !$("#d-dis").hidden) disDraw(); else trAnnounce(); });
+      onDoc("lists/disc", function(sn){ var d0 = sn.exists ? sn.data() : {}; DIS = d0.m || {}; MONS = d0.mons || []; TM = d0.tm || {}; PEND = d0.pend || []; try{ pendDraw(); }catch(e){} myMon = !!(myTid() && MONS.indexOf(myTid()) > -1); nomShowTab(); if(myMon) nomLoad(); if($("#d-dis") && !$("#d-dis").hidden) disDraw(); else trAnnounce(); });
       if(isCounselor) DB.doc("config/disc").get().then(function(o){ var dd = o && o.exists ? o.data() : null; if(dd && !dd.moved && Object.keys(dd.m || {}).length){ DB.doc("lists/disc").get().then(function(c){ var cur = c && c.exists ? c.data() : {}; return DB.doc("lists/disc").set({m:Object.assign({}, dd.m, cur.m || {}), mons:cur.mons || []}); }).then(function(){ return DB.doc("config/disc").set({m:{}, moved:true}); }).catch(function(){}); } }).catch(function(){});
     }
     onDoc("config/scales", function(sn){
