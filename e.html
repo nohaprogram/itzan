@@ -176,6 +176,7 @@ label.block{display:grid;gap:6px;font-weight:500;font-size:15px;margin-top:10px}
     $("#kind").textContent = Qs.title; $("#kind").hidden = false;
     $("#title").textContent = item.n;
     $("#intro").textContent = Qs.intro;
+    if(Qs.logo){ var lg = document.querySelector(".head .logo"); lg.src = Qs.logo; lg.alt = "شعار مدارس الذكر الأهلية"; lg.style.width = "130px"; }
     if(Qs.again) $("#again").textContent = Qs.again;
     if(item.on === false){ msg('<p>انتهى استقبال الردود على هذه الاستبانة. شكرًا لاهتمامك 🌷</p>'); return; }
     draw();
