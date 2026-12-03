@@ -460,6 +460,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     <button class="tab" type="button" data-d="acc" aria-pressed="false">حسابات الموظفات</button>
     <button class="tab" type="button" data-d="rem" aria-pressed="false">الخطط العلاجية</button>
     <button class="tab" type="button" data-d="ahw" aria-pressed="false">أحوال الطالبات</button>
+    <button class="tab" type="button" data-d="msg" aria-pressed="false">رسائل أولياء الأمور</button>
     <button class="tab" type="button" data-d="dis" aria-pressed="false">المنضبطات</button>
     <button class="tab" type="button" data-d="rep" aria-pressed="false">التقارير والنسخ الاحتياطي</button>
   </div>
@@ -556,6 +557,26 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     <p class="hint">اسم كل طالبة يُكتب مرة واحدة مع كل موادها ودرجاتها من جميع المعلمات، وتُنشأ لها خطة علاجية تلقائيًا.</p>
     <p class="hint" id="remInfo"></p>
     <div class="scroll"><table id="remTable"></table></div>
+  </div>
+  <div id="d-msg" hidden>
+    <h3 class="section-title">رسائل أولياء الأمور بالواتساب <span class="pill warn">سرّي — لك وحدك</span></h3>
+    <p class="hint">اختاري الصف والرسالة، ثم اضغطي «واتساب» أمام كل ولي أمر فيفتح واتساب برقمه والرسالة جاهزة باسم الطالبة، وتضغطين إرسال من تطبيق واتساب. مجاني بالكامل، والأرقام من «أحوال الطالبات» (رقم التواصل الخاص بالمدرسة أولًا، ثم جوال ولي الأمر، ثم الأم).</p>
+    <div class="card">
+      <div class="row" style="display:flex;gap:10px;flex-wrap:wrap">
+        <label>الصف <select id="msgG"><option value="">الكل</option><option value="1">أول ثانوي</option><option value="2">ثاني ثانوي</option><option value="3">ثالث ثانوي</option></select></label>
+        <label>الفصل <select id="msgC"><option value="">الكل</option></select></label>
+        <label>بحث <input type="search" id="msgQ" placeholder="اسم الطالبة" autocomplete="off"></label>
+        <label>الرسالة <select id="msgT"></select></label>
+      </div>
+      <label style="display:block;margin-top:10px">نص الرسالة <small class="hint">({الطالبة} تتحول لاسم الطالبة، و{ولي الأمر} لاسم ولي الأمر)</small>
+        <textarea id="msgX" rows="7" style="width:100%"></textarea></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn small ghost" type="button" id="msgCp">نسخ أرقام القائمة</button>
+        <button class="btn small ghost" type="button" id="msgClr">مسح علامات «تم الإرسال»</button>
+      </div>
+    </div>
+    <div class="card scroll" style="margin-top:10px"><table class="pltab"><thead><tr><th>الطالبة</th><th>الفصل</th><th>الرقم</th><th></th></tr></thead><tbody id="msgBody"></tbody></table></div>
+    <p class="hint" id="msgNote"></p>
   </div>
   <div id="d-ahw" hidden>
     <h3 class="section-title">استمارة أحوال الطالبات <span class="pill warn">سرّي — لك وحدك</span></h3>
@@ -1042,7 +1063,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "30/11/2026 - 11:10 ص بتوقيت السعودية";
+  var LASTUP = "03/12/2026 - 08:30 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3543,6 +3564,67 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- أحوال الطالبات (سرّي للموجهة) ---------- */
   var AHR = [], AHS = [], AHM = {}, ahSub = "list", ahQ = "", AHSH = {}, ahOpen = {};
+  /* رسائل أولياء الأمور بالواتساب (روابط wa.me الجاهزة، مجانًا) */
+  var MSGTP = [
+    {t:"دعوة لقاء أولياء الأمور", b:"السلام عليكم ورحمة الله وبركاته\nولي أمر الطالبة {الطالبة}،\nيسر وحدة توجيه الطالبات بمدارس الذكر الأهلية دعوتكم لحضور لقاء أولياء الأمور يوم ........ الموافق ........ الساعة ........ في ........\nنشكر لكم تعاونكم.\nموجهة الطالبات: نهى محمد عاتق الأحمدي"},
+    {t:"طلب التواصل مع الموجهة", b:"السلام عليكم ورحمة الله وبركاته\nولي أمر الطالبة {الطالبة}،\nنأمل منكم التواصل مع موجهة الطالبات في وقت يناسبكم (أولياء الأمور يوميًا من ٧:٣٠ إلى ٨:٣٠ صباحًا) لمناقشة أمر يخص ابنتكم.\nشاكرين لكم.\nموجهة الطالبات: نهى محمد عاتق الأحمدي"},
+    {t:"شكر وتقدير للطالبة", b:"السلام عليكم ورحمة الله وبركاته\nولي أمر الطالبة {الطالبة}،\nيسرنا إبلاغكم بتميّز ابنتكم والتزامها، ونشكر لكم دعمكم لها.\nموجهة الطالبات: نهى محمد عاتق الأحمدي"},
+    {t:"تنبيه غياب أو تأخر", b:"السلام عليكم ورحمة الله وبركاته\nولي أمر الطالبة {الطالبة}،\nنود إشعاركم بتكرر غياب أو تأخر ابنتكم، ونأمل التواصل مع المدرسة لمعرفة الأسباب والتعاون في معالجتها.\nموجهة الطالبات: نهى محمد عاتق الأحمدي"},
+    {t:"رسالة حرة", b:"السلام عليكم ورحمة الله وبركاته\nولي أمر الطالبة {الطالبة}،\n"}
+  ];
+  var msgReady = false;
+  function msgPhone(x){
+    var d = String(x || "").replace(/[٠-٩]/g, function(c){ return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }).replace(/\D/g, "");
+    if(d.indexOf("00") === 0) d = d.slice(2);
+    if(/^05\d{8}$/.test(d)) return "966" + d.slice(1);
+    if(/^5\d{8}$/.test(d)) return "966" + d;
+    if(/^9665\d{8}$/.test(d)) return d;
+    return /^\d{9,15}$/.test(d) && d.indexOf("0") !== 0 ? d : "";
+  }
+  function msgNum(d){ var o = [["stel", "رقم المدرسة"], ["gtel", "ولي الأمر"], ["mtel", "الأم"]]; for(var i = 0; i < o.length; i++){ var p = msgPhone(d[o[i][0]]); if(p) return {p:p, s:o[i][1]}; } return null; }
+  function msgSent(){ try{ return JSON.parse(localStorage.getItem("itzan.msgsent") || "{}"); }catch(e){ return {}; } }
+  function msgKey(k){ var t = $("#msgX").value, h = 0; for(var i = 0; i < t.length; i++){ h = (h * 31 + t.charCodeAt(i)) | 0; } return k + "|" + h; }
+  function msgInit(){
+    if(msgReady) return; msgReady = true;
+    $("#msgT").innerHTML = MSGTP.map(function(m, i){ return '<option value="'+i+'">'+esc(m.t)+'</option>'; }).join("");
+    $("#msgX").value = MSGTP[0].b;
+    var cl = {}; students.forEach(function(x){ if(x.cls) cl[x.cls] = 1; });
+    $("#msgC").innerHTML = '<option value="">الكل</option>'+Object.keys(cl).sort().map(function(c){ return '<option>'+esc(c)+'</option>'; }).join("");
+    $("#msgT").addEventListener("change", function(){ $("#msgX").value = MSGTP[+this.value].b; msgDraw(); });
+    ["#msgG", "#msgC", "#msgQ", "#msgX"].forEach(function(q){ $(q).addEventListener("input", msgDraw); });
+    $("#msgClr").addEventListener("click", function(){ try{ localStorage.removeItem("itzan.msgsent"); }catch(e){} msgDraw(); toast("مُسحت العلامات"); });
+    $("#msgCp").addEventListener("click", function(){
+      var nums = msgRows().map(function(r){ return r.n && r.n.p; }).filter(Boolean).filter(function(v, i, a){ return a.indexOf(v) === i; }).map(function(p){ return "+" + p; }).join("\n");
+      if(!nums){ toast("لا أرقام في القائمة"); return; }
+      var done = function(){ toast("نُسخت الأرقام"); };
+      try{ navigator.clipboard.writeText(nums).then(done, function(){ prompt("انسخي الأرقام:", nums); }); }catch(e){ prompt("انسخي الأرقام:", nums); }
+    });
+    $("#msgBody").addEventListener("click", function(e){
+      var a = e.target.closest("[data-wam]"); if(!a) return;
+      var m = msgSent(); m[msgKey(a.dataset.wam)] = 1; try{ localStorage.setItem("itzan.msgsent", JSON.stringify(m)); }catch(x){}
+      audit("رسالة واتساب لولي أمر", a.dataset.wan || ""); setTimeout(msgDraw, 300);
+    });
+  }
+  function msgRows(){
+    var g = $("#msgG").value, c = $("#msgC").value, q = nrm($("#msgQ").value);
+    return AHS.filter(function(x){
+      if(g && !(x.s && String(x.s.g) === g)) return false;
+      if(c && !(x.s && x.s.cls === c)) return false;
+      return !q || nrm(x.r.n).indexOf(q) >= 0;
+    }).map(function(x){ return {k:x.k, name:(x.s && x.s.n) || x.r.n, cls:(x.s && x.s.cls) || "", gname:x.d.gname || "", n:msgNum(x.d)}; });
+  }
+  function msgDraw(){
+    if(!msgReady || !$("#msgBody")) return;
+    var rows = msgRows(), sent = msgSent(), txt = $("#msgX").value, ok = 0;
+    $("#msgBody").innerHTML = rows.length ? rows.map(function(r){
+      var link = "";
+      if(r.n){ ok++; var body = txt.replace(/\{الطالبة\}/g, r.name).replace(/\{ولي الأمر\}/g, r.gname || "ولي الأمر");
+        var done = sent[msgKey(r.k)];
+        link = '<a class="btn small'+(done ? ' ghost' : '')+'" data-wam="'+esc(r.k)+'" data-wan="'+esc(r.name)+'" href="https://wa.me/'+r.n.p+'?text='+encodeURIComponent(body)+'" target="_blank" rel="noopener">'+(done ? '✓ أُرسلت — أعيدي' : 'واتساب ‹')+'</a>'; }
+      return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.cls || "—")+'</td><td>'+(r.n ? '<span dir="ltr">+'+esc(r.n.p)+'</span> <small class="hint">'+esc(r.n.s)+'</small>' : '<span class="pill warn">لا رقم صالح</span>')+'</td><td>'+link+'</td></tr>';
+    }).join("") : '<tr><td colspan="4" class="empty">لا توجد استمارات مطابقة. تظهر هنا من عبّأت استمارة «أحوال الطالبات».</td></tr>';
+    $("#msgNote").textContent = "في القائمة "+arNum(rows.length)+" طالبة، منها "+arNum(ok)+" برقم صالح. علامة ✓ تُحفظ على هذا الجهاز فقط.";
+  }
   function ahKey(r){ var s = findStu(r.n); return s ? "s" + s.id : "n" + nrm(r.n); }
   function ahBuild(){
     var m = {}; AHR.slice().sort(function(a, b){ return (a.ts || 0) - (b.ts || 0); }).forEach(function(r){ m[ahKey(r)] = r; });
@@ -4026,7 +4108,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   });
 
   function dashTab(k){
-    ["inbox","book","scale","plist","parts","fup","surv","plan","part","acc","rem","ahw","dis","rep"].forEach(function(x){ $("#d-"+x).hidden = x !== k; });
+    ["inbox","book","scale","plist","parts","fup","surv","plan","part","acc","rem","ahw","msg","dis","rep"].forEach(function(x){ $("#d-"+x).hidden = x !== k; });
     if(k === "plist" && typeof plStats === "function") plStats();
     if(k === "surv" && typeof evDraw === "function") evDraw();
     if(k === "acc" && typeof accLoad === "function") accLoad(); if(k === "acc" && typeof tcLoad === "function") tcLoad();
@@ -4034,6 +4116,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     if(k === "part" && typeof partDraw === "function") partDraw();
     if(k === "rem") remDraw();
     if(k === "ahw"){ ahDraw(); audit("فتح", "أحوال الطالبات"); }
+    if(k === "msg"){ msgInit(); msgDraw(); }
     if(k === "dis") disDraw();
     if(k === "rep") repDraw2();
     $$("#dashTabs .tab").forEach(function(t){ t.setAttribute("aria-pressed", t.dataset.d === k); });
