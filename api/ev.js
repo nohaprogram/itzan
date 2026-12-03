@@ -37,7 +37,7 @@ module.exports = async (req, res) => {
     const Q = it ? (EV.Q[it.ty] || EV.Q.prog) : null;
     const title = it ? it.n : "استبانة تقييم";
     const desc = it ? Q.title + " — مدارس الذكر الأهلية · توجيه الطالبات. شاركينا رأيكِ (بدون اسم)." : "مدارس الذكر الأهلية · توجيه الطالبات";
-    const url = base + "/e/" + slug, img = base + "/itzan-mark-sq.png";
+    const url = base + "/e/" + slug, img = base + ((Q && Q.logo) || "/itzan-mark-sq.png");
     const tags =
       '<title>' + esc(title) + ' — ' + esc(it ? Q.title : "توجيه الطالبات") + '</title>\n' +
       '<meta name="description" content="' + esc(desc) + '">\n' +
@@ -52,6 +52,7 @@ module.exports = async (req, res) => {
       '<meta name="twitter:title" content="' + esc(title) + '">\n' +
       '<meta name="twitter:description" content="' + esc(desc) + '">\n';
     html = html.replace(/<title>[^<]*<\/title>\n?/, tags);
+    if (Q && Q.logo) html = html.replace('<img src="/itzan-mark-sq.png" alt="شعار اتزان" class="logo">', '<img src="' + Q.logo + '" alt="شعار مدارس الذكر الأهلية" class="logo" style="width:130px">');
   } catch (e) { /* نرسل الصفحة كما هي */ }
   res.statusCode = 200;
   res.setHeader("Content-Type", "text/html; charset=utf-8");
