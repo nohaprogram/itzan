@@ -31,7 +31,8 @@ module.exports = async (req, res) => {
   catch (e) { res.statusCode = 302; res.setHeader("Location", "/e.html?s=" + slug); return res.end(); }
   try {
     const EV = await evalsFrom(base);
-    const list = (await listFromDb()) || EV.DEFAULT;
+    const dbl = await listFromDb();
+    const list = EV.list(dbl ? { list: dbl } : null);
     const it = list.filter(x => x.s === slug)[0];
     const Q = it ? (EV.Q[it.ty] || EV.Q.prog) : null;
     const title = it ? it.n : "استبانة تقييم";

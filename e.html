@@ -115,8 +115,9 @@ label.block{display:grid;gap:6px;font-weight:500;font-size:15px;margin-top:10px}
   }
   function draw(){
     var h = '', gr = Object.keys(EV.GR).map(function(g){ return [EV.GR[g], g]; });
-    h += '<div class="card"><h2>بياناتك</h2><div class="q" id="q_g"><div class="qt">الصف</div>'+radios("g", gr)+'</div>';
+    h += '<div class="card"><h2>بياناتك</h2>'+(Qs.noG ? '' : '<div class="q" id="q_g"><div class="qt">الصف</div>'+radios("g", gr)+'</div>');
     if(Qs.pt) h += '<div class="q" id="q_pt"><div class="qt">'+esc(Qs.pt.t)+'</div>'+radios("pt", Qs.pt.o.map(function(o){ return [o, o]; }))+'</div>';
+    if(Qs.txt) h += '<div class="q"><label class="block" for="q_c" style="margin:0">'+esc(Qs.txt.t)+(Qs.txt.opt ? ' <span class="hint">(اختياري)</span>' : '')+'<input type="text" id="q_c" maxlength="120" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--bg)"></label></div>';
     h += '</div>';
     var opts = EV.SCALE.map(function(t, i){ return [t, i + 1]; }).reverse();
     Qs.sections.forEach(function(s){
@@ -147,13 +148,14 @@ label.block{display:grid;gap:6px;font-weight:500;font-size:15px;margin-top:10px}
   $("#form").addEventListener("submit", function(e){
     e.preventDefault();
     var miss = [], g = val("g"), pt = Qs.pt ? val("pt") : "", a = "";
-    if(!g) miss.push("q_g"); if(Qs.pt && !pt) miss.push("q_pt");
+    if(!g && !Qs.noG) miss.push("q_g"); if(Qs.pt && !pt) miss.push("q_pt");
     Qs.items.forEach(function(it){ var v = val("a" + it.no); if(!v) miss.push("q" + it.no); a += v || "0"; });
     if(!rating) miss.push("q_r");
     document.querySelectorAll(".q.miss").forEach(function(x){ x.classList.remove("miss"); });
     if(miss.length){ miss.forEach(function(id){ var el = document.getElementById(id); if(el) el.classList.add("miss"); }); toast("أجيبي عن جميع العبارات واختاري التقييم العام"); document.getElementById(miss[0]).scrollIntoView({block:"center", behavior:"smooth"}); return; }
     var rec = {id:nid(), k:"ev", s:item.s, ty:item.ty, g:g, a:a, r:rating, o:Qs.open.map(function(_, i){ return $("#o" + i).value.trim(); }), d:fmtShort.format(new Date()), ts:Date.now()};
     if(pt) rec.pt = pt;
+    if(Qs.txt && $("#q_c") && $("#q_c").value.trim()) rec.c = $("#q_c").value.trim();
     var btn = $("#send"); btn.disabled = true; btn.textContent = "جارٍ الإرسال…";
     save(rec).then(function(){
       try{ localStorage.setItem("itzan.ev." + item.s, "1"); }catch(x){}
@@ -174,6 +176,7 @@ label.block{display:grid;gap:6px;font-weight:500;font-size:15px;margin-top:10px}
     $("#kind").textContent = Qs.title; $("#kind").hidden = false;
     $("#title").textContent = item.n;
     $("#intro").textContent = Qs.intro;
+    if(Qs.again) $("#again").textContent = Qs.again;
     if(item.on === false){ msg('<p>انتهى استقبال الردود على هذه الاستبانة. شكرًا لاهتمامك 🌷</p>'); return; }
     draw();
   });
