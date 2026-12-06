@@ -39,6 +39,14 @@
     {
       "source": "/e/:slug/",
       "destination": "/api/ev?s=:slug"
+    },
+    {
+      "source": "/l2",
+      "destination": "/lughati2.html"
+    },
+    {
+      "source": "/l2/",
+      "destination": "/lughati2.html"
     }
   ],
   "headers": [
