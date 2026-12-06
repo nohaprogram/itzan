@@ -1068,7 +1068,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "06/12/2026 - 07:45 م بتوقيت السعودية";
+  var LASTUP = "06/12/2026 - 08:00 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3593,8 +3593,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     if(msgReady) return; msgReady = true;
     $("#msgT").innerHTML = MSGTP.map(function(m, i){ return '<option value="'+i+'">'+esc(m.t)+'</option>'; }).join("");
     $("#msgX").value = MSGTP[0].b;
-    var cl = {}; students.forEach(function(x){ if(x.cls) cl[x.cls] = 1; });
-    $("#msgC").innerHTML = '<option value="">الكل</option>'+Object.keys(cl).sort().map(function(c){ return '<option>'+esc(c)+'</option>'; }).join("");
+    msgClsFill();
     msgPickFill();
     if(DB && isCounselor) DB.doc("ahwal/_ph").get().then(function(d){ MSGPH = (d.exists && d.data().m) || {}; msgDraw(); }).catch(function(){});
     $("#msgBody").addEventListener("change", function(e){
@@ -3606,7 +3605,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     });
     $("#msgT").addEventListener("change", function(){ $("#msgX").value = MSGTP[+this.value].b; msgDraw(); });
     ["#msgW", "#msgP", "#msgG", "#msgC", "#msgQ", "#msgX"].forEach(function(q){ $(q).addEventListener("input", msgDraw); });
-    ["#msgG", "#msgC"].forEach(function(q){ $(q).addEventListener("change", function(){ $("#msgP").value = ""; msgPickFill(); msgDraw(); }); });
+    ["#msgG", "#msgC"].forEach(function(q){ $(q).addEventListener("change", function(){ if(q === "#msgG") msgClsFill(); $("#msgP").value = ""; msgPickFill(); msgDraw(); }); });
     $("#msgOnly").addEventListener("click", function(){ msgOnly = !msgOnly; this.setAttribute("aria-pressed", msgOnly); msgDraw(); });
     $("#msgAll").addEventListener("click", function(){ msgRows().forEach(function(r){ MSGSEL[r.id] = 1; }); msgDraw(); });
     $("#msgNone").addEventListener("click", function(){ MSGSEL = {}; msgOnly = false; $("#msgOnly").setAttribute("aria-pressed", "false"); msgDraw(); });
@@ -3624,6 +3623,10 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     });
   }
   var MSGPH = {}, MSGSEL = {}, msgOnly = false;
+  function msgClsFill(){
+    var g = $("#msgG").value, cl = {}; students.forEach(function(x){ if(x.cls && (!g || String(x.g) === g)) cl[x.cls] = 1; });
+    $("#msgC").innerHTML = '<option value="">كل الفصول</option>'+Object.keys(cl).sort().map(function(c){ return '<option>'+esc(c)+'</option>'; }).join("");
+  }
   function msgPickFill(){
     var g = $("#msgG").value, c = $("#msgC").value, cur = $("#msgP").value;
     var l = students.filter(function(x){ return (!g || String(x.g) === g) && (!c || x.cls === c); }).sort(function(a, b){ return nrm(a.n) < nrm(b.n) ? -1 : 1; });
