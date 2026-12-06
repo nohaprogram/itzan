@@ -129,7 +129,7 @@
     // add:true = تُضاف تلقائيًا إلى القائمة المحفوظة إن لم تكن فيها
     {s:"nabd-janah", n:"معرض جودة الحياة «بين نبض وجناح»", ty:"visit", on:true, add:true},
     {s:"nabd-kau", n:"معرض جودة الحياة «بين نبض وجناح» — الجهة المنفذة (جامعة الملك عبدالعزيز)", ty:"guest", on:true, add:true},
-    {s:"shasha-la-tantafi", n:"لقاء «شاشة لا تنطفئ وعين لا تنام» — مراقبة الله", ty:"meet", on:true, add:true}
+    {s:"shasha-la-tantafi", n:"لقاء «شاشة لا تنطفئ وعين لا تنام» — ضمن برنامج وصايا لقمان", ty:"meet", on:true, add:true, nv:2}
   ];
   window.ITZAN_EVALS = {
     SCALE:SCALE, Q:Q, DEFAULT:DEFAULT,
@@ -143,8 +143,11 @@
     list:function(doc){
       var l = doc && doc.list; if(!(l && l.length)) return DEFAULT.slice();
       var have = {}; l.forEach(function(x){ have[x.s] = 1; });
-      var fix = {}; DEFAULT.forEach(function(x){ if(x.add) fix[x.s] = x.ty; });
-      l = l.map(function(x){ return fix[x.s] && x.ty !== fix[x.s] ? Object.assign({}, x, {ty:fix[x.s]}) : x; });
+      // nv: رقم نسخة الاسم/النوع؛ إذا كان أحدث من المحفوظ يُحدَّث الاسم والنوع (وتبقى تعديلات اللوحة بعده)
+      var fix = {}; DEFAULT.forEach(function(x){ if(x.add) fix[x.s] = x; });
+      l = l.map(function(x){ var d = fix[x.s]; if(!d) return x;
+        if((d.nv || 0) > (x.nv || 0)) return Object.assign({}, x, {n:d.n, ty:d.ty, nv:d.nv});
+        return x.ty !== d.ty ? Object.assign({}, x, {ty:d.ty}) : x; });
       return l.concat(DEFAULT.filter(function(x){ return x.add && !have[x.s]; }));
     },
     fam:function(ty){ return (Q[ty] && Q[ty].fam) || (ty === "prog" ? "prog" : "event"); },
