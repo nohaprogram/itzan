@@ -560,7 +560,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   </div>
   <div id="d-msg" hidden>
     <h3 class="section-title">رسائل أولياء الأمور بالواتساب <span class="pill warn">سرّي — لك وحدك</span></h3>
-    <p class="hint">اختاري الصف والرسالة، ثم اضغطي «واتساب» أمام كل ولي أمر فيفتح واتساب برقمه والرسالة جاهزة باسم الطالبة، وتضغطين إرسال من تطبيق واتساب. مجاني بالكامل، والأرقام من «أحوال الطالبات» (رقم التواصل الخاص بالمدرسة أولًا، ثم جوال ولي الأمر، ثم الأم).</p>
+    <p class="hint">اختاري الصف والرسالة، ثم اضغطي «واتساب» أمام كل ولي أمر فيفتح واتساب برقمه والرسالة جاهزة باسم الطالبة، وتضغطين إرسال من تطبيق واتساب. مجاني بالكامل. رقم الأب (ولي الأمر) ورقم الأم في عمودين منفصلين، ولكل رقم زر واتساب خاص به.</p>
     <div class="card">
       <div class="row" style="display:flex;gap:10px;flex-wrap:wrap">
         <label>الصف <select id="msgG"><option value="">الكل</option><option value="1">أول ثانوي</option><option value="2">ثاني ثانوي</option><option value="3">ثالث ثانوي</option></select></label>
@@ -579,7 +579,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
         <button class="btn small ghost" type="button" id="msgClr">مسح علامات «تم الإرسال»</button>
       </div>
     </div>
-    <div class="card scroll" style="margin-top:10px"><table class="pltab"><thead><tr><th>✓</th><th>الطالبة</th><th>الفصل</th><th>الرقم</th><th></th></tr></thead><tbody id="msgBody"></tbody></table></div>
+    <div class="card scroll" style="margin-top:10px"><table class="pltab"><thead><tr><th>✓</th><th>الطالبة</th><th>الفصل</th><th>الأب / ولي الأمر</th><th>الأم</th></tr></thead><tbody id="msgBody"></tbody></table></div>
     <p class="hint" id="msgNote"></p>
   </div>
   <div id="d-ahw" hidden>
@@ -1067,7 +1067,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "06/12/2026 - 07:15 م بتوقيت السعودية";
+  var LASTUP = "06/12/2026 - 07:30 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3601,7 +3601,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       if(c){ if(c.checked) MSGSEL[c.dataset.msel] = 1; else delete MSGSEL[c.dataset.msel]; msgDraw(); return; }
       var i = e.target.closest && e.target.closest("[data-phin]"); if(!i) return;
       var p = msgPhone(i.value); if(!p){ toast("الرقم غير صالح — اكتبيه بصيغة 05xxxxxxxx"); return; }
-      MSGPH[i.dataset.phin] = i.value.trim(); if(DB && isCounselor) DB.doc("ahwal/_ph").set({m:MSGPH}).catch(function(){}); toast("حُفظ الرقم"); msgDraw();
+      var pp = i.dataset.phin.split(":"), o = MSGPH[pp[0]]; if(typeof o === "string") o = {g:o}; o = o || {}; o[pp[1]] = i.value.trim(); MSGPH[pp[0]] = o; if(DB && isCounselor) DB.doc("ahwal/_ph").set({m:MSGPH}).catch(function(){}); toast("حُفظ الرقم"); msgDraw();
     });
     $("#msgT").addEventListener("change", function(){ $("#msgX").value = MSGTP[+this.value].b; msgDraw(); });
     ["#msgP", "#msgG", "#msgC", "#msgQ", "#msgX"].forEach(function(q){ $(q).addEventListener("input", msgDraw); });
@@ -3611,7 +3611,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     $("#msgNone").addEventListener("click", function(){ MSGSEL = {}; msgOnly = false; $("#msgOnly").setAttribute("aria-pressed", "false"); msgDraw(); });
     $("#msgClr").addEventListener("click", function(){ try{ localStorage.removeItem("itzan.msgsent"); }catch(e){} msgDraw(); toast("مُسحت العلامات"); });
     $("#msgCp").addEventListener("click", function(){
-      var nums = msgRows().map(function(r){ return r.n && r.n.p; }).filter(Boolean).filter(function(v, i, a){ return a.indexOf(v) === i; }).map(function(p){ return "+" + p; }).join("\n");
+      var nums = msgRows().reduce(function(a, r){ return a.concat([r.g, r.m]); }, []).filter(Boolean).filter(function(v, i, a){ return a.indexOf(v) === i; }).map(function(p){ return "+" + p; }).join("\n");
       if(!nums){ toast("لا أرقام في القائمة"); return; }
       var done = function(){ toast("نُسخت الأرقام"); };
       try{ navigator.clipboard.writeText(nums).then(done, function(){ prompt("انسخي الأرقام:", nums); }); }catch(e){ prompt("انسخي الأرقام:", nums); }
@@ -3639,23 +3639,25 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       if(c && s.cls !== c) return false;
       return !q || nrm(s.n).indexOf(q) >= 0;
     }).sort(function(a, b){ return nrm(a.n) < nrm(b.n) ? -1 : 1; }).map(function(s){
-      var x = ah[String(s.id)], n = x ? msgNum(x.d) : null, m = MSGPH[s.id] ? msgPhone(MSGPH[s.id]) : "";
-      if(!n && m) n = {p:m, s:"أُدخل يدويًا"};
-      return {k:"s"+s.id, id:s.id, name:s.n, cls:s.cls || "", gname:x ? (x.d.gname || "") : "", n:n};
+      var x = ah[String(s.id)], d = x ? x.d : {}, o = MSGPH[s.id]; if(typeof o === "string") o = {g:o}; o = o || {};
+      var g = msgPhone(o.g) || msgPhone(d.gtel), m = msgPhone(o.m) || msgPhone(d.mtel);
+      return {k:"s"+s.id, id:s.id, name:s.n, cls:s.cls || "", gname:d.gname || "", g:g, m:m};
     });
   }
   function msgDraw(){
     if(!msgReady || !$("#msgBody")) return;
-    var rows = msgRows(), sent = msgSent(), txt = $("#msgX").value, ok = 0;
+    var rows = msgRows(), sent = msgSent(), txt = $("#msgX").value, ok = 0, nf = 0, nm = 0;
+    function cell(r, w, p){
+      if(!p) return '<input type="tel" dir="ltr" data-phin="'+esc(r.id)+':'+w+'" placeholder="05xxxxxxxx" style="width:130px">';
+      var body = txt.replace(/\{الطالبة\}/g, r.name).replace(/\{ولي الأمر\}/g, (w === "g" && r.gname) || (w === "m" ? "والدة الطالبة" : "ولي الأمر")), done = sent[msgKey(r.k + w)];
+      return '<span dir="ltr" class="hint">+'+esc(p)+'</span><br><a class="btn small'+(done ? ' ghost' : '')+'" data-wam="'+esc(r.k + w)+'" data-wan="'+esc(r.name + (w === "m" ? " (الأم)" : " (الأب)"))+'" href="https://wa.me/'+p+'?text='+encodeURIComponent(body)+'" target="_blank" rel="noopener">'+(done ? '✓ أُرسلت' : 'واتساب ‹')+'</a>';
+    }
     $("#msgBody").innerHTML = rows.length ? rows.map(function(r){
-      var link = "";
-      if(r.n){ ok++; var body = txt.replace(/\{الطالبة\}/g, r.name).replace(/\{ولي الأمر\}/g, r.gname || "ولي الأمر");
-        var done = sent[msgKey(r.k)];
-        link = '<a class="btn small'+(done ? ' ghost' : '')+'" data-wam="'+esc(r.k)+'" data-wan="'+esc(r.name)+'" href="https://wa.me/'+r.n.p+'?text='+encodeURIComponent(body)+'" target="_blank" rel="noopener">'+(done ? '✓ أُرسلت — أعيدي' : 'واتساب ‹')+'</a>'; }
-      return '<tr><td><input type="checkbox" data-msel="'+esc(r.id)+'" aria-label="تحديد '+esc(r.name)+'"'+(MSGSEL[r.id] ? ' checked' : '')+'></td><td>'+esc(r.name)+'</td><td>'+esc(r.cls || "—")+'</td><td>'+(r.n ? '<span dir="ltr">+'+esc(r.n.p)+'</span> <small class="hint">'+esc(r.n.s)+'</small>' : '<input type="tel" dir="ltr" data-phin="'+esc(r.id)+'" placeholder="اكتبي رقمه 05xxxxxxxx" style="width:150px">')+'</td><td>'+link+'</td></tr>';
+      if(r.g) nf++; if(r.m) nm++; if(r.g || r.m) ok++;
+      return '<tr><td><input type="checkbox" data-msel="'+esc(r.id)+'" aria-label="تحديد '+esc(r.name)+'"'+(MSGSEL[r.id] ? ' checked' : '')+'></td><td>'+esc(r.name)+'</td><td>'+esc(r.cls || "—")+'</td><td>'+cell(r, "g", r.g)+'</td><td>'+cell(r, "m", r.m)+'</td></tr>';
     }).join("") : '<tr><td colspan="5" class="empty">لا توجد طالبات مطابقات.</td></tr>';
     var nsel = Object.keys(MSGSEL).length; $("#msgOnly").textContent = "عرض المحددات فقط ("+arNum(nsel)+")";
-    $("#msgNote").textContent = "في القائمة "+arNum(rows.length)+" طالبة، منها "+arNum(ok)+" برقم صالح. علامة ✓ تُحفظ على هذا الجهاز فقط.";
+    $("#msgNote").textContent = "في القائمة "+arNum(rows.length)+" طالبة، برقم أب "+arNum(nf)+" وبرقم أم "+arNum(nm)+". علامة ✓ تُحفظ على هذا الجهاز فقط.";
   }
   function ahKey(r){ var s = findStu(r.n); return s ? "s" + s.id : "n" + nrm(r.n); }
   function ahBuild(){
