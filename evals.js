@@ -24,6 +24,27 @@
       rate:"تقييمك العام للبرنامج",
       open:["ما أكثر ما استفدتِ منه؟","ما اقتراحاتك لتطوير البرنامج؟"]
     },
+    meet: {
+      label:"لقاء", fam:"prog", kind:"اللقاء", title:"استبانة تقييم اللقاء",
+      intro:"عزيزتي الطالبة، رأيكِ يساعدنا على تطوير لقاءات وبرامج التوجيه الطلابي. اقرئي كل عبارة واختاري ما يعبّر عنكِ بصدق. الاستبانة بدون اسم.",
+      sections:[
+        {t:"المحتوى والأهداف", items:[
+          "كانت أهداف اللقاء واضحة لي من البداية.",
+          "يلامس موضوع اللقاء احتياجاتي واهتماماتي.",
+          "كانت المعلومات مفهومة ومرتبة."]},
+        {t:"التنفيذ", items:[
+          "تنوّعت الأساليب والأنشطة المستخدمة.",
+          "كانت مدة اللقاء ومواعيده مناسبة.",
+          "أُتيحت لي فرصة المشاركة والتعبير عن رأيي."]},
+        {t:"الأثر", items:[
+          "اكتسبت معلومة أو مهارة جديدة.",
+          "سأطبّق ما تعلمته في حياتي اليومية.",
+          "أسهم اللقاء في تحسين سلوكي أو تفكيري نحو موضوعه.",
+          "أنصح بتقديم اللقاء للطالبات مرة أخرى."]}
+      ],
+      rate:"تقييمك العام للقاء",
+      open:["ما أكثر ما استفدتِ منه؟","ما اقتراحاتك لتطوير اللقاء؟"]
+    },
     event: {
       label:"فعالية", title:"استبانة تقييم الفعاليات",
       intro:"عزيزتي الطالبة، شاركينا رأيكِ في الفعالية لنجعل فعالياتنا القادمة أجمل. الاستبانة بدون اسم.",
@@ -108,7 +129,7 @@
     // add:true = تُضاف تلقائيًا إلى القائمة المحفوظة إن لم تكن فيها
     {s:"nabd-janah", n:"معرض جودة الحياة «بين نبض وجناح»", ty:"visit", on:true, add:true},
     {s:"nabd-kau", n:"معرض جودة الحياة «بين نبض وجناح» — الجهة المنفذة (جامعة الملك عبدالعزيز)", ty:"guest", on:true, add:true},
-    {s:"shasha-la-tantafi", n:"لقاء «شاشة لا تنطفئ وعين لا تنام» — مراقبة الله", ty:"prog", on:true, add:true}
+    {s:"shasha-la-tantafi", n:"لقاء «شاشة لا تنطفئ وعين لا تنام» — مراقبة الله", ty:"meet", on:true, add:true}
   ];
   window.ITZAN_EVALS = {
     SCALE:SCALE, Q:Q, DEFAULT:DEFAULT,
@@ -122,9 +143,12 @@
     list:function(doc){
       var l = doc && doc.list; if(!(l && l.length)) return DEFAULT.slice();
       var have = {}; l.forEach(function(x){ have[x.s] = 1; });
+      var fix = {}; DEFAULT.forEach(function(x){ if(x.add) fix[x.s] = x.ty; });
+      l = l.map(function(x){ return fix[x.s] && x.ty !== fix[x.s] ? Object.assign({}, x, {ty:fix[x.s]}) : x; });
       return l.concat(DEFAULT.filter(function(x){ return x.add && !have[x.s]; }));
     },
-    fam:function(ty){ return ty === "prog" ? "prog" : "event"; },
+    fam:function(ty){ return (Q[ty] && Q[ty].fam) || (ty === "prog" ? "prog" : "event"); },
+    kind:function(ty){ return (Q[ty] && Q[ty].kind) || (ty === "prog" ? "البرنامج" : "الفعالية"); },
     slugOk:function(s){ return /^[a-z0-9][a-z0-9-]{1,40}$/.test(s); }
   };
 })();

@@ -2010,12 +2010,12 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     if(!EVR.length) return '<p class="empty">لا توجد استجابات بعد. انسخي رابط البرنامج أو الفعالية من «الروابط والقائمة» وأرسليه للطالبات.</p>';
     var all = evRows(""), h = '';
     h += '<div class="stats"><div class="stat"><b>'+arNum(all.length)+'</b><span>استجابة'+(evGrade ? ' — ' + EV.GR[evGrade] : '')+'</span></div>'+
-      '<div class="stat"><b>'+arNum(all.filter(function(r){ return r.ty === "prog"; }).length)+'</b><span>للبرامج</span></div>'+
-      '<div class="stat"><b>'+arNum(all.filter(function(r){ return r.ty !== "prog"; }).length)+'</b><span>للفعاليات</span></div>'+
+      '<div class="stat"><b>'+arNum(all.filter(function(r){ return EV.fam(r.ty) === "prog"; }).length)+'</b><span>للبرامج</span></div>'+
+      '<div class="stat"><b>'+arNum(all.filter(function(r){ return EV.fam(r.ty) !== "prog"; }).length)+'</b><span>للفعاليات</span></div>'+
       '<div class="stat"><b>'+evStarTxt(evStars(all))+'</b><span>متوسط التقييم العام</span></div></div>';
     h += '<h3 class="section-title">مقارنة البرامج والفعاليات</h3><div class="card scroll"><table class="pltab"><thead><tr><th>الاسم</th><th>النوع</th><th>الردود</th><th>التقييم العام</th><th>نسبة الموافقة</th><th style="width:22%"></th></tr></thead><tbody>'+
       used.map(function(x){ var rows = evRows(x.s), p = evAgree(rows, evAllIdx(x.ty)), l = evLvl(p);
-        return '<tr><td><b>'+esc(x.n)+'</b></td><td>'+(x.ty === "prog" ? "برنامج" : "فعالية")+'</td><td>'+arNum(rows.length)+'</td><td>'+evStarTxt(evStars(rows))+'</td><td><span class="pill '+l[0]+'">'+arPct(p)+' · '+l[1]+'</span></td><td>'+bar(p, l[0])+'</td></tr>'; }).join("")+
+        return '<tr><td><b>'+esc(x.n)+'</b></td><td>'+EV.kind(x.ty).replace(/^ال/, "")+'</td><td>'+arNum(rows.length)+'</td><td>'+evStarTxt(evStars(rows))+'</td><td><span class="pill '+l[0]+'">'+arPct(p)+' · '+l[1]+'</span></td><td>'+bar(p, l[0])+'</td></tr>'; }).join("")+
       '</tbody></table></div>'+
       '<div class="card"><h4>نسبة الموافقة لكل برنامج أو فعالية</h4>'+chCols(used.map(function(x){ var rows = evRows(x.s), p = evAgree(rows, evAllIdx(x.ty)), l = evLvl(p); return {l:x.n, v:p, c:({good:"#3E8F63", warn:"#E0A93B", bad:"#C9605A"})[l[0]], s:arNum(rows.length)+" ردًا"}; }), 100, function(v){ return arPct(v); })+'</div><p class="hint">نسبة الموافقة = نسبة الإجابات «موافقة» و«موافقة بشدة» من مجموع الإجابات على عبارات الاستبانة. التصنيف: ٨٠٪ فأكثر ممتاز، ٦٠–٧٩٪ جيد، أقل من ٦٠٪ يحتاج تطوير.</p>';
     return h;
@@ -2091,7 +2091,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var b = e.target.closest && e.target.closest("[data-evgcopy],[data-evcopy],[data-evres],[data-evtog],[data-evren],[data-evdel],[data-evrdel]"); if(!b) return;
     var d = b.dataset;
     if(d.evgcopy){ var gl = (EV.GSETS[d.evgcopy] || []).map(function(sl){ return EVL.filter(function(x){ return x.s === sl && x.on !== false; })[0]; }).filter(Boolean); evCopy("استبانات تقييم البرامج والفعاليات — " + EV.GR[d.evgcopy] + " (" + gl.length + "):\n" + location.origin + "/s/" + d.evgcopy + "\n" + gl.map(function(x, i){ return (i + 1) + ". " + x.n; }).join("\n"), "تم نسخ رابط " + EV.GR[d.evgcopy]); return; }
-    if(d.evcopy){ evCopy((evType(d.evcopy) !== "prog" ? "استبانة تقييم فعالية: " : "استبانة تقييم برنامج: ") + evName(d.evcopy) + "\n" + evUrl(d.evcopy), "تم نسخ الاسم والرابط"); return; }
+    if(d.evcopy){ evCopy(("استبانة تقييم " + EV.kind(evType(d.evcopy)).replace(/^ال/, "") + ": ") + evName(d.evcopy) + "\n" + evUrl(d.evcopy), "تم نسخ الاسم والرابط"); return; }
     if(d.evres){ evView = "res"; evSelS = d.evres; evDraw(); $("#d-surv").scrollIntoView({behavior:"smooth"}); return; }
     if(d.evtog){ EVL = EVL.map(function(x){ return x.s === d.evtog ? Object.assign({}, x, {on:x.on === false}) : x; }); evSave().then(function(){ toast("تم الحفظ"); }); evDraw(); return; }
     if(d.evren){ var x = EVL.filter(function(i){ return i.s === d.evren; })[0]; var nn = x && prompt("الاسم الجديد:", x.n); if(nn && nn.trim()){ x.n = nn.trim(); evSave().then(function(){ toast("تم تعديل الاسم"); }); evDraw(); } return; }
@@ -2127,7 +2127,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       rows.forEach(function(r){ L.push([EV.GR[r.g] || ""].concat(Q.pt ? [r.pt || ""] : []).concat(Q.txt ? [r.c || ""] : []).concat(Q.items.map(function(_, i){ var v = +(r.a || "").charAt(i); return v ? EV.SCALE[v - 1] : ""; })).concat([r.r || ""]).concat(Q.open.map(function(_, i){ return (r.o || [])[i] || ""; })).concat([plDT(r)])); });
     } else {
       L = [["البرنامج أو الفعالية","النوع","الصف","نوع المشاركة","نسبة الموافقة٪","التقييم العام (من ٥)","السؤال المفتوح ١","السؤال المفتوح ٢","التاريخ"]];
-      rows.forEach(function(r){ L.push([evName(r.s), r.ty === "prog" ? "برنامج" : "فعالية", EV.GR[r.g] || "", r.pt || "", evAgree([r], evAllIdx(EV.Q[r.ty] ? r.ty : "prog")), r.r || "", (r.o || [])[0] || "", (r.o || [])[1] || "", plDT(r)]); });
+      rows.forEach(function(r){ L.push([evName(r.s), EV.kind(r.ty).replace(/^ال/, ""), EV.GR[r.g] || "", r.pt || "", evAgree([r], evAllIdx(EV.Q[r.ty] ? r.ty : "prog")), r.r || "", (r.o || [])[0] || "", (r.o || [])[1] || "", plDT(r)]); });
     }
     csvSave("استجابات-" + (evSelS ? evName(evSelS).replace(/[\\/:*?"<>|«»]/g, "").slice(0, 40) : "تقييم-البرامج-والفعاليات") + ".csv", L);
   });
@@ -2159,11 +2159,11 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   function evRecs(d){
     var r = [];
     if(!d.n) return r;
-    r.push("الاستمرار في تقديم " + (d.ty !== "prog" ? "الفعالية" : "البرنامج") + " مع المحافظة على نقاط القوة، وأبرزها محور «" + d.bestSec.t + "» (" + arPct(d.bestSec.p) + ").");
+    r.push("الاستمرار في تقديم " + EV.kind(d.ty) + " مع المحافظة على نقاط القوة، وأبرزها محور «" + d.bestSec.t + "» (" + arPct(d.bestSec.p) + ").");
     if(d.lowSec.p < 80) r.push("تطوير محور «" + d.lowSec.t + "» الذي حصل على أقل نسبة موافقة (" + arPct(d.lowSec.p) + ").");
     d.weak.filter(function(x){ return x.p < 70; }).forEach(function(x){ r.push("مراجعة العبارة: «" + x.t + "» (" + arPct(x.p) + ")."); });
     if(d.open[1] && d.open[1].L.length) r.push("دراسة مقترحات الطالبات (" + arNum(d.open[1].L.length) + " مقترحًا) والاستفادة منها في التنفيذ القادم.");
-    r.push("مشاركة النتائج مع فريق التنفيذ وإدراجها في شواهد " + (d.ty !== "prog" ? "الفعالية" : "البرنامج") + ".");
+    r.push("مشاركة النتائج مع فريق التنفيذ وإدراجها في شواهد " + EV.kind(d.ty) + ".");
     return r;
   }
 
@@ -2203,9 +2203,9 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       b += wdP("تقرير نتائج استبانات تقييم البرامج والفعاليات", {c:true, b:true, z:36, col:PLUM, bf:300});
       b += wdP("العام الدراسي ١٤٤٨هـ" + (evGrade ? " · " + EV.GR[evGrade] : "") + " · تاريخ الإعداد: " + evHij(), {c:true, z:22, af:200});
       b += H1("ملخص عام");
-      b += wdTbl(["المؤشر","القيمة"], [["إجمالي الاستجابات", arNum(all.length)], ["استجابات البرامج", arNum(all.filter(function(r){ return r.ty === "prog"; }).length)], ["استجابات الفعاليات", arNum(all.filter(function(r){ return r.ty !== "prog"; }).length)], ["متوسط التقييم العام", all.length ? arNum(evStars(all).toFixed(1)) + " من ٥" : "—"], ["عدد البرامج والفعاليات المقيَّمة", arNum(O.length)]], [4200, 4600]);
+      b += wdTbl(["المؤشر","القيمة"], [["إجمالي الاستجابات", arNum(all.length)], ["استجابات البرامج", arNum(all.filter(function(r){ return EV.fam(r.ty) === "prog"; }).length)], ["استجابات الفعاليات", arNum(all.filter(function(r){ return EV.fam(r.ty) !== "prog"; }).length)], ["متوسط التقييم العام", all.length ? arNum(evStars(all).toFixed(1)) + " من ٥" : "—"], ["عدد البرامج والفعاليات المقيَّمة", arNum(O.length)]], [4200, 4600]);
       b += H1("مقارنة البرامج والفعاليات (مرتبة حسب نسبة الموافقة)");
-      b += O.length ? wdTbl(["م","الاسم","النوع","الردود","التقييم (من ٥)","نسبة الموافقة","المستوى"], O.map(function(x, i){ return [arNum(i + 1), x.n, x.ty === "prog" ? "برنامج" : "فعالية", arNum(x.c), arNum(x.stars.toFixed(1)), arPct(x.p), evLvl(x.p)[1]]; }), [500, 3500, 1000, 800, 1200, 1100, 1100]) : wdP("لا توجد استجابات بعد.");
+      b += O.length ? wdTbl(["م","الاسم","النوع","الردود","التقييم (من ٥)","نسبة الموافقة","المستوى"], O.map(function(x, i){ return [arNum(i + 1), x.n, EV.fam(x.ty) === "prog" ? "برنامج" : "فعالية", arNum(x.c), arNum(x.stars.toFixed(1)), arPct(x.p), evLvl(x.p)[1]]; }), [500, 3500, 1000, 800, 1200, 1100, 1100]) : wdP("لا توجد استجابات بعد.");
       b += wdP("لتقرير مفصّل لبرنامج أو فعالية، اختاريه من القائمة في المنصة ثم نزّلي التقرير.", {z:20, col:"675F82"});
     }
     b += wdP("موجهة الطالبات: نهى محمد عاتق الأحمدي          مديرة المدرسة: ....................", {z:22, bf:500});
@@ -2256,7 +2256,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var sub = "العام الدراسي ١٤٤٨هـ" + (evGrade ? " · " + EV.GR[evGrade] : "") + " · " + evHij();
 
     if(evSelS){
-      var d = evData(evSelS), kind = d.ty !== "prog" ? "الفعالية" : "البرنامج";
+      var d = evData(evSelS), kind = EV.kind(d.ty);
       slide(box(0, 0, 1280, 720, {fill:"FBFEFD"}) + box(0, 0, 1280, 14, {fill:PLUM}) + box(0, 706, 1280, 14, {fill:SAGE}) +
         text(80, 150, 1120, 40, "مدارس الذكر الأهلية · وحدة توجيه الطالبات", {sz:18, col:SAGE, al:"ctr", b:true}) +
         text(80, 210, 1120, 50, "تقرير نتائج " + d.Q.title, {sz:24, col:MUTED, al:"ctr"}) +
@@ -2302,14 +2302,14 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
         text(80, 470, 1120, 36, "إعداد: موجهة الطالبات نهى محمد عاتق الأحمدي", {sz:16, col:NAVY, al:"ctr"}));
       slide(title("ملخص عام", sub) +
         card(944, 180, 288, 130, arNum(all.length), "إجمالي الاستجابات") +
-        card(640, 180, 288, 130, arNum(all.filter(function(r){ return r.ty === "prog"; }).length), "للبرامج", SAGE) +
-        card(336, 180, 288, 130, arNum(all.filter(function(r){ return r.ty !== "prog"; }).length), "للفعاليات", SAGE) +
+        card(640, 180, 288, 130, arNum(all.filter(function(r){ return EV.fam(r.ty) === "prog"; }).length), "للبرامج", SAGE) +
+        card(336, 180, 288, 130, arNum(all.filter(function(r){ return EV.fam(r.ty) !== "prog"; }).length), "للفعاليات", SAGE) +
         card(48, 180, 272, 130, all.length ? arNum(evStars(all).toFixed(1)) + " / ٥" : "—", "متوسط التقييم العام", GOLD) +
         text(48, 350, 1184, 40, "عدد البرامج والفعاليات المقيَّمة: " + arNum(O.length), {sz:18, col:NAVY, al:"ctr"}));
       for(var i = 0; i < Math.max(1, O.length); i += 8){
         var part = O.slice(i, i + 8);
         slide(title("مقارنة البرامج والفعاليات" + (i ? " (تابع)" : ""), "مرتبة حسب نسبة الموافقة") +
-          (part.length ? bars(48, 160, 1184, part.map(function(x){ return {t:x.n + " · " + (x.ty === "prog" ? "برنامج" : "فعالية") + " · " + arNum(x.c) + " رد · " + arNum(x.stars.toFixed(1)) + "★", p:x.p, v:arPct(x.p), col:lvlCol(x.p)}; }), {lw:620, rh:60, sz:14}) : text(48, 300, 1184, 40, "لا توجد استجابات بعد.", {sz:18, col:MUTED, al:"ctr"})));
+          (part.length ? bars(48, 160, 1184, part.map(function(x){ return {t:x.n + " · " + EV.kind(x.ty).replace(/^ال/, "") + " · " + arNum(x.c) + " رد · " + arNum(x.stars.toFixed(1)) + "★", p:x.p, v:arPct(x.p), col:lvlCol(x.p)}; }), {lw:620, rh:60, sz:14}) : text(48, 300, 1184, 40, "لا توجد استجابات بعد.", {sz:18, col:MUTED, al:"ctr"})));
       }
     }
 
