@@ -129,7 +129,8 @@
     // add:true = تُضاف تلقائيًا إلى القائمة المحفوظة إن لم تكن فيها
     {s:"nabd-janah", n:"معرض جودة الحياة «بين نبض وجناح»", ty:"visit", on:true, add:true},
     {s:"nabd-kau", n:"معرض جودة الحياة «بين نبض وجناح» — الجهة المنفذة (جامعة الملك عبدالعزيز)", ty:"guest", on:true, add:true},
-    {s:"shasha-la-tantafi", n:"لقاء «شاشة لا تنطفئ وعين لا تنام» — ضمن برنامج وصايا لقمان", ty:"meet", on:true, add:true, nv:2}
+    {s:"shasha-la-tantafi", n:"لقاء «شاشة لا تنطفئ وعين لا تنام» — ضمن برنامج وصايا لقمان", ty:"meet", on:true, add:true, nv:2},
+    {s:"mashaeri", n:"لقاء «مشاعري تحت المجهر» — ضمن برنامج اتزان للصحة النفسية", ty:"meet", on:true, add:true, nv:1}
   ];
   window.ITZAN_EVALS = {
     SCALE:SCALE, Q:Q, DEFAULT:DEFAULT,
