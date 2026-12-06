@@ -1071,7 +1071,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "06/12/2026 - 09:30 م بتوقيت السعودية";
+  var LASTUP = "06/12/2026 - 09:45 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3624,9 +3624,16 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       rd.onload = function(){ msgImport(String(rd.result)); }; rd.readAsText(f, "utf-8"); this.value = "";
     });
     $("#msgImpR").addEventListener("change", function(e){
+      var c = e.target.closest && e.target.closest("[data-pv]");
+      if(c){ MSGPV[+c.dataset.pv].on = c.checked; msgImpShow(); return; }
       var x = e.target.closest && e.target.closest("[data-impl]"); if(!x || !x.value) return;
-      var u = MSGUN[+x.dataset.impl]; if(!u) return; msgPut(x.value, u.g, u.m); MSGUN[+x.dataset.impl] = null; MSGUN = MSGUN.filter(Boolean);
-      msgSaveNums(); msgDraw(); MSGOK++; msgImpShow(MSGOK); toast("رُبطت");
+      var u = MSGUN[+x.dataset.impl]; if(!u) return; MSGPV.push({id:x.value, n:u.n, g:u.g, m:u.m, on:true}); MSGUN[+x.dataset.impl] = null; MSGUN = MSGUN.filter(Boolean); msgImpShow();
+    });
+    $("#msgImpR").addEventListener("click", function(e){
+      if(e.target.closest("#msgPvNo")){ MSGPV = []; MSGUN = []; this.style.display = "none"; toast("أُلغي الاستيراد"); return; }
+      if(!e.target.closest("#msgPvOk")) return;
+      var n = 0; MSGPV.forEach(function(x){ if(x.on){ msgPut(x.id, x.g, x.m); n++; } });
+      msgSaveNums(); msgDraw(); MSGPV = []; MSGUN = []; this.style.display = "none"; toast("حُفظت أرقام "+arNum(n)+" طالبة");
     });
     $("#msgOnly").addEventListener("click", function(){ msgOnly = !msgOnly; this.setAttribute("aria-pressed", msgOnly); msgDraw(); });
     $("#msgAll").addEventListener("click", function(){ msgRows().forEach(function(r){ MSGSEL[r.id] = 1; }); msgDraw(); });
@@ -3645,7 +3652,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     });
   }
   var MSGPH = {}, MSGSEL = {}, msgOnly = false;
-  var MSGUN = [], MSGOK = 0;
+  var MSGUN = [];
   function msgHas(id, w){ var o = MSGPH[id]; return !!(o && (typeof o === "string" ? w === "g" : o[w])); }
   function msgDel(id, w){
     var o = MSGPH[id]; if(typeof o === "string") o = {g:o}; if(!o) return;
@@ -3674,19 +3681,27 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var o = MSGPH[id]; if(typeof o === "string") o = {g:o}; o = o || {};
     if(msgPhone(g)) o.g = String(g).trim(); if(msgPhone(m)) o.m = String(m).trim(); MSGPH[id] = o;
   }
-  function msgImpShow(ok, bad){
+  var MSGPV = [];
+  function msgImpShow(){
     var b = $("#msgImpR"); b.style.display = "";
-    b.innerHTML = '<b>تم استيراد أرقام '+arNum(ok)+' طالبة.</b>' + (MSGUN.length ? ' <span class="pill warn">'+arNum(MSGUN.length)+' اسم لم يُطابق</span><div class="hint">اختاري الطالبة المقابلة لكل اسم:</div>' + MSGUN.map(function(u, k){
-      return '<div style="margin:6px 0"><b>'+esc(u.n)+'</b> <select data-impl="'+k+'"><option value="">ربط بـ…</option>'+students.map(function(t){ return '<option value="'+esc(t.id)+'">'+esc(t.n)+' — '+esc(t.cls || "")+'</option>'; }).join("")+'</select></div>'; }).join("") : ' <span class="pill good">كلهن طابقن</span>');
+    var on = MSGPV.filter(function(x){ return x.on; }).length;
+    b.innerHTML = '<b>معاينة قبل الحفظ — لم يُحفظ أي رقم بعد.</b> <span class="pill good">'+arNum(MSGPV.length)+' طالبة مطابقة</span>'+(MSGUN.length ? ' <span class="pill warn">'+arNum(MSGUN.length)+' اسم لم يُطابق</span>' : '')+
+      '<div class="hint">راجعي كل اسم: الاسم في الملف ← الطالبة في الموقع. أزيلي ✓ عمّن لا تريدين حفظ رقمها.</div>'+
+      '<div class="scroll" style="max-height:340px"><table class="pltab"><thead><tr><th>✓</th><th>الاسم في الملف</th><th>الطالبة في الموقع</th><th>الأب</th><th>الأم</th></tr></thead><tbody>'+
+      MSGPV.map(function(x, i){ var t = students.filter(function(y){ return String(y.id) === String(x.id); })[0] || {};
+        return '<tr><td><input type="checkbox" data-pv="'+i+'"'+(x.on ? ' checked' : '')+'></td><td>'+esc(x.n)+'</td><td><b>'+esc(t.n || "")+'</b> <small class="hint">'+esc(t.cls || "")+'</small></td><td dir="ltr">'+esc(msgPhone(x.g) ? x.g : "—")+'</td><td dir="ltr">'+esc(msgPhone(x.m) ? x.m : "—")+'</td></tr>'; }).join("")+'</tbody></table></div>'+
+      (MSGUN.length ? '<div class="hint" style="margin-top:8px">أسماء لم تُطابق — اختاري الطالبة لتُضاف إلى المعاينة:</div>'+MSGUN.map(function(u, k){
+        return '<div style="margin:6px 0"><b>'+esc(u.n)+'</b> <select data-impl="'+k+'"><option value="">ربط بـ…</option>'+students.map(function(t){ return '<option value="'+esc(t.id)+'">'+esc(t.n)+' — '+esc(t.cls || "")+'</option>'; }).join("")+'</select></div>'; }).join("") : '')+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" type="button" id="msgPvOk">اعتماد وحفظ '+arNum(on)+' طالبة</button><button class="btn ghost" type="button" id="msgPvNo">إلغاء</button></div>';
   }
   function msgImport(text){
     var R = msgCsv(text), h = R[0] || [], ci = function(re, d){ for(var i = 0; i < h.length; i++){ if(re.test(h[i])) return i; } return d; };
-    var cn = ci(/اسم/, 1), cg = ci(/ولي/, 2), cm = ci(/(^|\s)(الأم|الام)\s*$/, 3), ok = 0; MSGUN = []; MSGOK = 0;
+    var cn = ci(/اسم/, 1), cg = ci(/ولي/, 2), cm = ci(/(^|\s)(الأم|الام)\s*$/, 3); MSGUN = []; MSGPV = [];
     R.slice(1).forEach(function(r){
       var n = (r[cn] || "").trim(); if(!n) return;
-      var s = msgFind(n); if(s){ msgPut(s.id, r[cg], r[cm]); ok++; MSGOK++; } else MSGUN.push({n:n, g:r[cg], m:r[cm]});
+      var s = msgFind(n); if(s) MSGPV.push({id:s.id, n:n, g:r[cg], m:r[cm], on:true}); else MSGUN.push({n:n, g:r[cg], m:r[cm]});
     });
-    msgSaveNums(); msgDraw(); msgImpShow(ok);
+    msgImpShow();
   }
   function msgClsFill(){
     var g = $("#msgG").value, cl = {}; students.forEach(function(x){ if(x.cls && (!g || String(x.g) === g)) cl[x.cls] = 1; });
