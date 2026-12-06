@@ -573,6 +573,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       <label style="display:block;margin-top:10px">نص الرسالة <small class="hint">({الطالبة} تتحول لاسم الطالبة، و{ولي الأمر} لاسم ولي الأمر)</small>
         <textarea id="msgX" rows="7" style="width:100%"></textarea></label>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn small" type="button" id="msgImpB">استيراد أرقام من ملف (CSV)</button><input type="file" id="msgImp" accept=".csv,.txt,text/csv" style="display:none">
         <button class="btn small ghost" type="button" id="msgOnly" aria-pressed="false">عرض المحددات فقط (٠)</button>
         <button class="btn small ghost" type="button" id="msgAll">تحديد كل الظاهرات</button>
         <button class="btn small ghost" type="button" id="msgNone">إلغاء التحديد</button>
@@ -580,6 +581,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
         <button class="btn small ghost" type="button" id="msgClr">مسح علامات «تم الإرسال»</button>
       </div>
     </div>
+    <div id="msgImpR" class="card" style="margin-top:10px;display:none"></div>
     <div class="card scroll" style="margin-top:10px"><table class="pltab"><thead><tr><th>✓</th><th>الطالبة</th><th>الفصل</th><th class="mcg">الأب / ولي الأمر</th><th class="mcm">الأم</th></tr></thead><tbody id="msgBody"></tbody></table></div>
     <p class="hint" id="msgNote"></p>
   </div>
@@ -1068,7 +1070,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "06/12/2026 - 08:00 م بتوقيت السعودية";
+  var LASTUP = "06/12/2026 - 09:15 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3606,6 +3608,16 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     $("#msgT").addEventListener("change", function(){ $("#msgX").value = MSGTP[+this.value].b; msgDraw(); });
     ["#msgW", "#msgP", "#msgG", "#msgC", "#msgQ", "#msgX"].forEach(function(q){ $(q).addEventListener("input", msgDraw); });
     ["#msgG", "#msgC"].forEach(function(q){ $(q).addEventListener("change", function(){ if(q === "#msgG") msgClsFill(); $("#msgP").value = ""; msgPickFill(); msgDraw(); }); });
+    $("#msgImpB").addEventListener("click", function(){ $("#msgImp").click(); });
+    $("#msgImp").addEventListener("change", function(){
+      var f = this.files && this.files[0]; if(!f) return; var rd = new FileReader();
+      rd.onload = function(){ msgImport(String(rd.result)); }; rd.readAsText(f, "utf-8"); this.value = "";
+    });
+    $("#msgImpR").addEventListener("change", function(e){
+      var x = e.target.closest && e.target.closest("[data-impl]"); if(!x || !x.value) return;
+      var u = MSGUN[+x.dataset.impl]; if(!u) return; msgPut(x.value, u.g, u.m); MSGUN[+x.dataset.impl] = null; MSGUN = MSGUN.filter(Boolean);
+      msgSaveNums(); msgDraw(); MSGOK++; msgImpShow(MSGOK); toast("رُبطت");
+    });
     $("#msgOnly").addEventListener("click", function(){ msgOnly = !msgOnly; this.setAttribute("aria-pressed", msgOnly); msgDraw(); });
     $("#msgAll").addEventListener("click", function(){ msgRows().forEach(function(r){ MSGSEL[r.id] = 1; }); msgDraw(); });
     $("#msgNone").addEventListener("click", function(){ MSGSEL = {}; msgOnly = false; $("#msgOnly").setAttribute("aria-pressed", "false"); msgDraw(); });
@@ -3623,6 +3635,43 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     });
   }
   var MSGPH = {}, MSGSEL = {}, msgOnly = false;
+  var MSGUN = [], MSGOK = 0;
+  function msgFind(n){
+    var s = findStu(n); if(s) return s;
+    var q = nrm(n).split(" "), c = students.filter(function(x){ var t = nrm(x.n).split(" "); return t.length >= 2 && t.every(function(p){ return q.indexOf(p) >= 0; }); });
+    if(c.length === 1) return c[0];
+    var f = q[0], l = q[q.length - 1]; c = students.filter(function(x){ var t = nrm(x.n).split(" "); return t[0] === f && t[t.length - 1] === l; });
+    return c.length === 1 ? c[0] : null;
+  }
+  function msgCsv(t){
+    var R = [], r = [], f = "", q = false, i, c;
+    t = t.replace(/^\uFEFF/, "");
+    for(i = 0; i < t.length; i++){ c = t[i];
+      if(q){ if(c === '"'){ if(t[i + 1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+      else if(c === '"') q = true; else if(c === ","){ r.push(f); f = ""; }
+      else if(c === "\n"){ r.push(f); R.push(r); r = []; f = ""; } else if(c !== "\r") f += c; }
+    if(f || r.length){ r.push(f); R.push(r); }
+    return R;
+  }
+  function msgSaveNums(){ if(DB && isCounselor) DB.doc("ahwal/_ph").set({m:MSGPH}).catch(function(){ toast("تعذّر حفظ الأرقام"); }); }
+  function msgPut(id, g, m){
+    var o = MSGPH[id]; if(typeof o === "string") o = {g:o}; o = o || {};
+    if(msgPhone(g)) o.g = String(g).trim(); if(msgPhone(m)) o.m = String(m).trim(); MSGPH[id] = o;
+  }
+  function msgImpShow(ok, bad){
+    var b = $("#msgImpR"); b.style.display = "";
+    b.innerHTML = '<b>تم استيراد أرقام '+arNum(ok)+' طالبة.</b>' + (MSGUN.length ? ' <span class="pill warn">'+arNum(MSGUN.length)+' اسم لم يُطابق</span><div class="hint">اختاري الطالبة المقابلة لكل اسم:</div>' + MSGUN.map(function(u, k){
+      return '<div style="margin:6px 0"><b>'+esc(u.n)+'</b> <select data-impl="'+k+'"><option value="">ربط بـ…</option>'+students.map(function(t){ return '<option value="'+esc(t.id)+'">'+esc(t.n)+' — '+esc(t.cls || "")+'</option>'; }).join("")+'</select></div>'; }).join("") : ' <span class="pill good">كلهن طابقن</span>');
+  }
+  function msgImport(text){
+    var R = msgCsv(text), h = R[0] || [], ci = function(re, d){ for(var i = 0; i < h.length; i++){ if(re.test(h[i])) return i; } return d; };
+    var cn = ci(/اسم/, 1), cg = ci(/ولي/, 2), cm = ci(/(^|\s)(الأم|الام)\s*$/, 3), ok = 0; MSGUN = []; MSGOK = 0;
+    R.slice(1).forEach(function(r){
+      var n = (r[cn] || "").trim(); if(!n) return;
+      var s = msgFind(n); if(s){ msgPut(s.id, r[cg], r[cm]); ok++; MSGOK++; } else MSGUN.push({n:n, g:r[cg], m:r[cm]});
+    });
+    msgSaveNums(); msgDraw(); msgImpShow(ok);
+  }
   function msgClsFill(){
     var g = $("#msgG").value, cl = {}; students.forEach(function(x){ if(x.cls && (!g || String(x.g) === g)) cl[x.cls] = 1; });
     $("#msgC").innerHTML = '<option value="">كل الفصول</option>'+Object.keys(cl).sort().map(function(c){ return '<option>'+esc(c)+'</option>'; }).join("");
