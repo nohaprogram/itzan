@@ -565,6 +565,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       <div class="row" style="display:flex;gap:10px;flex-wrap:wrap">
         <label>الصف <select id="msgG"><option value="">الكل</option><option value="1">أول ثانوي</option><option value="2">ثاني ثانوي</option><option value="3">ثالث ثانوي</option></select></label>
         <label>الفصل <select id="msgC"><option value="">الكل</option></select></label>
+        <label>اختاري الطالبة <select id="msgP"><option value="">— كل الطالبات —</option></select></label>
         <label>بحث <input type="search" id="msgQ" placeholder="اسم الطالبة" autocomplete="off"></label>
         <label>الرسالة <select id="msgT"></select></label>
       </div>
@@ -1063,7 +1064,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "03/12/2026 - 08:30 م بتوقيت السعودية";
+  var LASTUP = "06/12/2026 - 07:00 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3590,8 +3591,16 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     $("#msgX").value = MSGTP[0].b;
     var cl = {}; students.forEach(function(x){ if(x.cls) cl[x.cls] = 1; });
     $("#msgC").innerHTML = '<option value="">الكل</option>'+Object.keys(cl).sort().map(function(c){ return '<option>'+esc(c)+'</option>'; }).join("");
+    msgPickFill();
+    if(DB && isCounselor) DB.doc("ahwal/_ph").get().then(function(d){ MSGPH = (d.exists && d.data().m) || {}; msgDraw(); }).catch(function(){});
+    $("#msgBody").addEventListener("change", function(e){
+      var i = e.target.closest && e.target.closest("[data-phin]"); if(!i) return;
+      var p = msgPhone(i.value); if(!p){ toast("الرقم غير صالح — اكتبيه بصيغة 05xxxxxxxx"); return; }
+      MSGPH[i.dataset.phin] = i.value.trim(); if(DB && isCounselor) DB.doc("ahwal/_ph").set({m:MSGPH}).catch(function(){}); toast("حُفظ الرقم"); msgDraw();
+    });
     $("#msgT").addEventListener("change", function(){ $("#msgX").value = MSGTP[+this.value].b; msgDraw(); });
-    ["#msgG", "#msgC", "#msgQ", "#msgX"].forEach(function(q){ $(q).addEventListener("input", msgDraw); });
+    ["#msgP", "#msgG", "#msgC", "#msgQ", "#msgX"].forEach(function(q){ $(q).addEventListener("input", msgDraw); });
+    ["#msgG", "#msgC"].forEach(function(q){ $(q).addEventListener("change", function(){ $("#msgP").value = ""; msgPickFill(); msgDraw(); }); });
     $("#msgClr").addEventListener("click", function(){ try{ localStorage.removeItem("itzan.msgsent"); }catch(e){} msgDraw(); toast("مُسحت العلامات"); });
     $("#msgCp").addEventListener("click", function(){
       var nums = msgRows().map(function(r){ return r.n && r.n.p; }).filter(Boolean).filter(function(v, i, a){ return a.indexOf(v) === i; }).map(function(p){ return "+" + p; }).join("\n");
@@ -3605,13 +3614,26 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       audit("رسالة واتساب لولي أمر", a.dataset.wan || ""); setTimeout(msgDraw, 300);
     });
   }
+  var MSGPH = {};
+  function msgPickFill(){
+    var g = $("#msgG").value, c = $("#msgC").value, cur = $("#msgP").value;
+    var l = students.filter(function(x){ return (!g || String(x.g) === g) && (!c || x.cls === c); }).sort(function(a, b){ return nrm(a.n) < nrm(b.n) ? -1 : 1; });
+    $("#msgP").innerHTML = '<option value="">— كل الطالبات ('+arNum(l.length)+') —</option>' + l.map(function(x){ return '<option value="'+esc(x.id)+'">'+esc(x.n)+(x.cls ? ' — '+esc(x.cls) : '')+'</option>'; }).join("");
+    $("#msgP").value = cur;
+  }
   function msgRows(){
-    var g = $("#msgG").value, c = $("#msgC").value, q = nrm($("#msgQ").value);
-    return AHS.filter(function(x){
-      if(g && !(x.s && String(x.s.g) === g)) return false;
-      if(c && !(x.s && x.s.cls === c)) return false;
-      return !q || nrm(x.r.n).indexOf(q) >= 0;
-    }).map(function(x){ return {k:x.k, name:(x.s && x.s.n) || x.r.n, cls:(x.s && x.s.cls) || "", gname:x.d.gname || "", n:msgNum(x.d)}; });
+    var g = $("#msgG").value, c = $("#msgC").value, q = nrm($("#msgQ").value), p = $("#msgP").value;
+    var ah = {}; AHS.forEach(function(x){ if(x.s) ah[String(x.s.id)] = x; });
+    return students.filter(function(s){
+      if(p && String(s.id) !== p) return false;
+      if(g && String(s.g) !== g) return false;
+      if(c && s.cls !== c) return false;
+      return !q || nrm(s.n).indexOf(q) >= 0;
+    }).sort(function(a, b){ return nrm(a.n) < nrm(b.n) ? -1 : 1; }).map(function(s){
+      var x = ah[String(s.id)], n = x ? msgNum(x.d) : null, m = MSGPH[s.id] ? msgPhone(MSGPH[s.id]) : "";
+      if(!n && m) n = {p:m, s:"أُدخل يدويًا"};
+      return {k:"s"+s.id, id:s.id, name:s.n, cls:s.cls || "", gname:x ? (x.d.gname || "") : "", n:n};
+    });
   }
   function msgDraw(){
     if(!msgReady || !$("#msgBody")) return;
@@ -3621,8 +3643,8 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       if(r.n){ ok++; var body = txt.replace(/\{الطالبة\}/g, r.name).replace(/\{ولي الأمر\}/g, r.gname || "ولي الأمر");
         var done = sent[msgKey(r.k)];
         link = '<a class="btn small'+(done ? ' ghost' : '')+'" data-wam="'+esc(r.k)+'" data-wan="'+esc(r.name)+'" href="https://wa.me/'+r.n.p+'?text='+encodeURIComponent(body)+'" target="_blank" rel="noopener">'+(done ? '✓ أُرسلت — أعيدي' : 'واتساب ‹')+'</a>'; }
-      return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.cls || "—")+'</td><td>'+(r.n ? '<span dir="ltr">+'+esc(r.n.p)+'</span> <small class="hint">'+esc(r.n.s)+'</small>' : '<span class="pill warn">لا رقم صالح</span>')+'</td><td>'+link+'</td></tr>';
-    }).join("") : '<tr><td colspan="4" class="empty">لا توجد استمارات مطابقة. تظهر هنا من عبّأت استمارة «أحوال الطالبات».</td></tr>';
+      return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.cls || "—")+'</td><td>'+(r.n ? '<span dir="ltr">+'+esc(r.n.p)+'</span> <small class="hint">'+esc(r.n.s)+'</small>' : '<input type="tel" dir="ltr" data-phin="'+esc(r.id)+'" placeholder="اكتبي رقمه 05xxxxxxxx" style="width:150px">')+'</td><td>'+link+'</td></tr>';
+    }).join("") : '<tr><td colspan="4" class="empty">لا توجد طالبات مطابقات.</td></tr>';
     $("#msgNote").textContent = "في القائمة "+arNum(rows.length)+" طالبة، منها "+arNum(ok)+" برقم صالح. علامة ✓ تُحفظ على هذا الجهاز فقط.";
   }
   function ahKey(r){ var s = findStu(r.n); return s ? "s" + s.id : "n" + nrm(r.n); }
