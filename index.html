@@ -4507,7 +4507,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   var PT_F = {n:"#ptN", t:"#ptT", d:"#ptD", s:"#ptS", r:"#ptR", g:"#ptG", a:"#ptA", m:"#ptM", j:"#ptJ", c:"#ptC"};
   function ptListDraw(){
     var L = $("#ptList"); if(!L) return; var P = PROG.partners || [];
-    L.innerHTML = P.length ? P.map(function(x, i){ return '<div class="card" style="margin-bottom:10px"><b>'+esc(x.t)+'</b>'+(x.d ? ' · '+esc(x.d) : '')+'<div class="hint">'+esc(x.n || "")+(x.g ? ' · '+esc(x.g) : '')+' · '+arNum((x.ph || []).length)+' صورة</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small" type="button" data-pt-dl="'+i+'">تنزيل Word</button><button class="btn small ghost" type="button" data-pt-ed="'+i+'">تعديل</button><button class="x" type="button" data-pt-rm="'+i+'">حذف</button></div></div>'; }).join("") : '<p class="hint">لا توجد نماذج محفوظة بعد.</p>';
+    L.innerHTML = P.length ? P.map(function(x, i){ return '<div class="card" style="margin-bottom:10px"><b>'+esc(x.t)+'</b>'+(x.d ? ' · '+esc(x.d) : '')+'<div class="hint">'+esc(x.n || "")+(x.g ? ' · '+esc(x.g) : '')+' · '+arNum((x.ph || []).length)+' صورة</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small" type="button" data-pt-dl="'+i+'">تنزيل Word</button><button class="btn small" type="button" data-pt-ppt="'+i+'">تنزيل PowerPoint</button><button class="btn small ghost" type="button" data-pt-ed="'+i+'">تعديل</button><button class="x" type="button" data-pt-rm="'+i+'">حذف</button></div></div>'; }).join("") : '<p class="hint">لا توجد نماذج محفوظة بعد.</p>';
   }
   async function ptImages(ph){
     var out = [];
@@ -4530,6 +4530,96 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       var data = await fillDocx("form5", v, await ptImages(x.ph));
       await dl.save({filename:"نموذج الشراكة - " + String(x.t || "").slice(0, 40) + ".docx", data:data});
       toast("تم تنزيل الملف");
+    }catch(e){ if(e && e.code === "declined") return; toast("تعذّر تجهيز الملف، حاولي مرة أخرى"); }
+  }
+  /* نموذج الشراكة بصيغة PowerPoint: شريحة البيانات، ثم مضمون الشراكة، ثم صور الشواهد (٤ في كل شريحة) */
+  async function ptPptBuild(x, imgs){
+    if(!window.JSZip) throw new Error("jszip");
+    var W = 12192000, H = 6858000, E = 9525;
+    var PLUM = "801850", SAGE = "72957A", NAVY = "363052", MINT = "E4F3EF", MUTED = "675F82";
+    var X = function(t){ return String(t == null ? "" : t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); };
+    var NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+    var R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    var sid = 2, slides = [], media = [], cur = null;
+    function run(t, o){ o = o || {}; return '<a:r><a:rPr lang="ar-SA" sz="'+Math.round((o.sz || 18) * 100)+'"'+(o.b ? ' b="1"' : '')+' dirty="0"><a:solidFill><a:srgbClr val="'+(o.col || NAVY)+'"/></a:solidFill><a:latin typeface="Arial"/><a:cs typeface="Arial"/></a:rPr><a:t>'+X(t)+'</a:t></a:r>'; }
+    function para(t, o){ o = o || {}; return '<a:p><a:pPr algn="'+(o.al || "r")+'" rtl="1"><a:spcBef><a:spcPts val="'+(o.sb || 0)+'"/></a:spcBef></a:pPr>'+run(t, o)+'</a:p>'; }
+    function box(x, y, w, h, o){ o = o || {}; var id = sid++;
+      return '<p:sp><p:nvSpPr><p:cNvPr id="'+id+'" name="Shape '+id+'"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="'+Math.round(x*E)+'" y="'+Math.round(y*E)+'"/><a:ext cx="'+Math.max(1, Math.round(w*E))+'" cy="'+Math.round(h*E)+'"/></a:xfrm><a:prstGeom prst="'+(o.geom || "rect")+'"><a:avLst/></a:prstGeom>'+
+        (o.fill ? '<a:solidFill><a:srgbClr val="'+o.fill+'"/></a:solidFill>' : '<a:noFill/>')+(o.line ? '<a:ln w="12700"><a:solidFill><a:srgbClr val="'+o.line+'"/></a:solidFill></a:ln>' : '<a:ln><a:noFill/></a:ln>')+'</p:spPr>'+
+        '<p:txBody><a:bodyPr wrap="square" lIns="91440" rIns="91440" tIns="45720" bIns="45720" anchor="'+(o.anchor || "ctr")+'"><a:normAutofit/></a:bodyPr><a:lstStyle/>'+(o.ps || '<a:p><a:endParaRPr lang="ar-SA"/></a:p>')+'</p:txBody></p:sp>'; }
+    function text(x, y, w, h, t, o){ o = o || {}; return box(x, y, w, h, {ps:(Array.isArray(t) ? t : [t]).map(function(l){ return para(l, o); }).join(""), anchor:o.anchor || "t", fill:o.fill, line:o.line, geom:o.geom}); }
+    function pic(x, y, w, h, m){ // صورة داخل إطار مع الحفاظ على نسبتها
+      var k = Math.min(w / m.w, h / m.h), pw = m.w * k, ph = m.h * k, id = sid++;
+      cur.rels.push(m.i);
+      return '<p:pic><p:nvPicPr><p:cNvPr id="'+id+'" name="Picture '+id+'"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rIdM'+m.i+'"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'+
+        '<p:spPr><a:xfrm><a:off x="'+Math.round((x + (w - pw) / 2)*E)+'" y="'+Math.round((y + (h - ph) / 2)*E)+'"/><a:ext cx="'+Math.round(pw*E)+'" cy="'+Math.round(ph*E)+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'+(m.frame ? '<a:ln w="38100"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln>' : '')+'</p:spPr></p:pic>'; }
+    function addMedia(bytes, ext, w, h, frame){ var m = {i:media.length + 1, bytes:bytes, ext:ext, w:w, h:h, frame:frame}; media.push(m); return m; }
+    function cell(t, o){ o = o || {}; return '<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>'+para(t, {sz:o.sz || 15, b:o.b, col:o.col, al:"r"})+'</a:txBody><a:tcPr marL="72000" marR="72000" marT="45720" marB="45720" anchor="ctr">'+
+      ['lnL','lnR','lnT','lnB'].map(function(l){ return '<a:'+l+' w="9525"><a:solidFill><a:srgbClr val="C9DDD5"/></a:solidFill></a:'+l+'>'; }).join("")+'<a:solidFill><a:srgbClr val="'+(o.fill || "FFFFFF")+'"/></a:solidFill></a:tcPr></a:tc>'; }
+    function table(x, y, cols, rows, rh){ var id = sid++, tw = cols[0] + cols[1];
+      return '<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="'+id+'" name="Table '+id+'"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="'+Math.round(x*E)+'" y="'+Math.round(y*E)+'"/><a:ext cx="'+Math.round(tw*E)+'" cy="'+Math.round(rh*rows.length*E)+'"/></p:xfrm>'+
+        '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr rtl="1"/><a:tblGrid>'+cols.map(function(c){ return '<a:gridCol w="'+Math.round(c*E)+'"/>'; }).join("")+'</a:tblGrid>'+
+        rows.map(function(r){ return '<a:tr h="'+Math.round(rh*E)+'">'+cell(r[0], {b:true, fill:MINT, col:PLUM})+cell(r[1])+'</a:tr>'; }).join("")+'</a:tbl></a:graphicData></a:graphic></p:graphicFrame>'; }
+    var logo = null;
+    try{ var rs = await fetch("/thikr-logo.png"); if(rs.ok){ var lb = await rs.blob(), bm = await createImageBitmap(lb); logo = addMedia(new Uint8Array(await lb.arrayBuffer()), "png", bm.width, bm.height); } }catch(e){}
+    function slide(fn){ cur = {rels:[]}; cur.body = fn(); slides.push(cur); }
+    function head(t, sub){
+      return box(0, 0, 1280, 12, {fill:PLUM}) + (logo ? pic(36, 22, 96, 96, logo) : '') +
+        text(150, 24, 1082, 30, "مدارس الذكر الأهلية · وحدة توجيه الطالبات", {sz:14, b:true, col:SAGE}) +
+        text(150, 54, 1082, 50, t, {sz:28, b:true, col:PLUM}) + (sub ? text(150, 102, 1082, 30, sub, {sz:15, col:MUTED}) : '') +
+        box(48, 140, 1184, 3, {fill:SAGE}); }
+    function foot(){ return box(0, 708, 1280, 12, {fill:SAGE}) + text(48, 672, 1184, 30, "إعداد: موجهة الطالبات نهى محمد عاتق الأحمدي · منصة اتزان", {sz:11, col:MUTED, al:"ctr"}); }
+    var rows = [["النمط", x.n], ["مسمى الفعالية", x.t], ["تاريخ تنفيذ البرنامج", x.d], ["المرحلة", x.s], ["المسؤولة المباشرة", x.r], ["الجهة المشاركة", x.g], ["الفئة المستهدفة", x.a], ["المشارك", x.m], ["وظيفة المشارك", x.j]]
+      .filter(function(r){ return String(r[1] || "").trim(); });
+    slide(function(){ return head("نموذج الشراكة", x.t) + table(48, 168, [300, 884], rows, Math.min(54, Math.floor(480 / Math.max(1, rows.length)))) + foot(); });
+    var c = String(x.c || "").trim();
+    if(c){
+      var parts = c.split(/\r?\n/).filter(function(l){ return l.trim(); }), len = c.length, sz = len > 900 ? 15 : len > 600 ? 17 : 19;
+      slide(function(){ return head("مضمون الشراكة", x.t) + box(48, 166, 1184, 490, {fill:"F4FAF7", geom:"roundRect"}) + text(72, 182, 1136, 460, parts, {sz:sz, sb:600}) + foot(); });
+    }
+    var ms = (imgs || []).map(function(im){ return addMedia(im.bytes, "jpeg", im.w, im.h, true); });
+    for(var i = 0; i < ms.length; i += 4){
+      (function(part, first){
+        slide(function(){
+          var s = head("شواهد الشراكة" + (first ? "" : " (تابع)"), x.t), gw = 578, gh = 248;
+          part.forEach(function(m, j){ var col = j % 2, rw = Math.floor(j / 2); s += box(654 - col * 606, 160 + rw * 254, gw + 6, gh + 2, {fill:"F4FAF7", geom:"roundRect"}) + pic(657 - col * 606, 161 + rw * 254, gw, gh, m); });
+          return s + foot(); });
+      })(ms.slice(i, i + 4), i === 0);
+    }
+    var z = new JSZip(), n = slides.length;
+    var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/>'+
+      '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>';
+    for(var k = 1; k <= n; k++) ct += '<Override PartName="/ppt/slides/slide'+k+'.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>';
+    z.file("[Content_Types].xml", ct + '</Types>');
+    z.file("_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+R+'/officeDocument" Target="ppt/presentation.xml"/></Relationships>');
+    var sl = '', rl = '<Relationship Id="rId1" Type="'+R+'/slideMaster" Target="slideMasters/slideMaster1.xml"/><Relationship Id="rId2" Type="'+R+'/theme" Target="theme/theme1.xml"/>';
+    for(k = 1; k <= n; k++){ sl += '<p:sldId id="'+(255 + k)+'" r:id="rId'+(10 + k)+'"/>'; rl += '<Relationship Id="rId'+(10 + k)+'" Type="'+R+'/slide" Target="slides/slide'+k+'.xml"/>'; }
+    z.file("ppt/presentation.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:presentation '+NS+' rtl="1"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>'+sl+'</p:sldIdLst><p:sldSz cx="'+W+'" cy="'+H+'"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>');
+    z.file("ppt/_rels/presentation.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rl+'</Relationships>');
+    var tree0 = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+    z.file("ppt/slideMasters/slideMaster1.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldMaster '+NS+'><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>'+tree0+'</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>');
+    z.file("ppt/slideMasters/_rels/slideMaster1.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+R+'/slideLayout" Target="../slideLayouts/slideLayout1.xml"/><Relationship Id="rId2" Type="'+R+'/theme" Target="../theme/theme1.xml"/></Relationships>');
+    z.file("ppt/slideLayouts/slideLayout1.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldLayout '+NS+' type="blank" preserve="1"><p:cSld name="Blank"><p:spTree>'+tree0+'</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>');
+    z.file("ppt/slideLayouts/_rels/slideLayout1.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+R+'/slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>');
+    var clr = function(nm, v){ return '<a:'+nm+'><a:srgbClr val="'+v+'"/></a:'+nm+'>'; }, fx = '<a:effectStyle><a:effectLst/></a:effectStyle>', fl = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
+    z.file("ppt/theme/theme1.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Itzan"><a:themeElements><a:clrScheme name="Itzan">'+
+      '<a:dk1><a:srgbClr val="'+NAVY+'"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="'+PLUM+'"/></a:dk2><a:lt2><a:srgbClr val="'+MINT+'"/></a:lt2>'+clr("accent1", PLUM)+clr("accent2", SAGE)+clr("accent3", "E0A93B")+clr("accent4", "C9605A")+clr("accent5", "5B8DB8")+clr("accent6", MUTED)+clr("hlink", PLUM)+clr("folHlink", MUTED)+
+      '</a:clrScheme><a:fontScheme name="Itzan"><a:majorFont><a:latin typeface="Arial"/><a:ea typeface=""/><a:cs typeface="Arial"/></a:majorFont><a:minorFont><a:latin typeface="Arial"/><a:ea typeface=""/><a:cs typeface="Arial"/></a:minorFont></a:fontScheme>'+
+      '<a:fmtScheme name="Itzan"><a:fillStyleLst>'+fl+fl+fl+'</a:fillStyleLst><a:lnStyleLst><a:ln w="6350">'+fl+'</a:ln><a:ln w="12700">'+fl+'</a:ln><a:ln w="19050">'+fl+'</a:ln></a:lnStyleLst><a:effectStyleLst>'+fx+fx+fx+'</a:effectStyleLst><a:bgFillStyleLst>'+fl+fl+fl+'</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>');
+    media.forEach(function(m){ z.file("ppt/media/image"+m.i+"."+m.ext, m.bytes); });
+    slides.forEach(function(s, i){
+      var seen = {}, mr = s.rels.filter(function(id){ if(seen[id]) return false; seen[id] = 1; return true; }).map(function(id){ var m = media[id - 1]; return '<Relationship Id="rIdM'+id+'" Type="'+R+'/image" Target="../media/image'+id+'.'+m.ext+'"/>'; }).join("");
+      z.file("ppt/slides/slide"+(i + 1)+".xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld '+NS+'><p:cSld><p:spTree>'+tree0+s.body+'</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>');
+      z.file("ppt/slides/_rels/slide"+(i + 1)+".xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+R+'/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>'+mr+'</Relationships>');
+    });
+    return z.generateAsync({type:"uint8array", compression:"DEFLATE"});
+  }
+  async function ptPptDownload(x){
+    try{
+      toast("جارٍ تجهيز ملف PowerPoint…");
+      var name = "نموذج الشراكة - " + String(x.t || "").replace(/[\\\/:*?"<>|«»]/g, "").slice(0, 40).trim() + ".pptx";
+      await repSave(name, await ptPptBuild(x, await ptImages(x.ph)));
+      toast("تم تنزيل الملف"); audit("تنزيل", name);
     }catch(e){ if(e && e.code === "declined") return; toast("تعذّر تجهيز الملف، حاولي مرة أخرى"); }
   }
   (function(){
@@ -4555,6 +4645,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       var t = e.target, b;
       if((b = t.closest("[data-pt-rmph]"))){ PT_PH.splice(+b.dataset.ptRmph, 1); ptPhDraw(); return; }
       if((b = t.closest("[data-pt-dl]"))){ ptDownload(PROG.partners[+b.dataset.ptDl]); return; }
+      if((b = t.closest("[data-pt-ppt]"))){ ptPptDownload(PROG.partners[+b.dataset.ptPpt]); return; }
       if((b = t.closest("[data-pt-ed]"))){
         var x = PROG.partners[+b.dataset.ptEd]; if(!x) return; PT_EDIT = x; PT_PH = (x.ph || []).slice();
         Object.keys(PT_F).forEach(function(k){ $(PT_F[k]).value = x[k] || ""; }); ptPhDraw(); $("#ptNew").hidden = false; $("#ptSave").textContent = "حفظ التعديل"; f.scrollIntoView(); return;
