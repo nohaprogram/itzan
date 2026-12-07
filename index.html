@@ -4424,6 +4424,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       onSlotsRefresh && onSlotsRefresh(); bookDraw(); if(!$("#psyMeet").hidden) meetDraw();
     });
     onDoc("config/homeStats", function(sn){
+      HSTREADY = true;
       if(sn.exists && !isStaff && sn.data().tot !== undefined){ HSTTOT = sn.data().tot; HPROGS = sn.data().progs || []; }
       if(sn.exists){ var hd = sn.data(); THX = hd.thx || []; thxDraw(); HSTBM = +hd.bm || 0; HSTOV = (hd.ov === undefined ? 16 : (+hd.ov || 0)); if(!isStaff && HSTOV > 0) HSTTOT = HSTOV; if($("#hsOv")) $("#hsOv").value = HSTOV || ""; if(!isStaff) HSTBEN = +hd.ben || 0; if($("#hsBm")) $("#hsBm").value = HSTBM; reachDraw(); }
       if(sn.exists && sn.data().people && !isStaff){ PEOPLE = sn.data().people; peopleDraw(); }
@@ -4663,8 +4664,9 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       return '<div class="thxc"><b>شكر إلى '+esc(x.to||"")+(x.tn?' — '+esc(x.tn):'')+'</b>'+esc(x.t)+(isStaff&&isCounselor?'<button class="x" type="button" data-thxdel="'+i+'">إزالة</button>':'')+'</div>';
     }).join("");
   }
+  var HSTREADY = false;   // لا نحفظ الإحصائيات قبل تحميل المحفوظ منها (حتى لا تُستبدل بالقيم الافتراضية)
   function hstSave(force){
-    if(!DB || !isStaff) return;
+    if(!DB || !isStaff || !HSTREADY) return;
     hstCalc();
     var js = JSON.stringify(HST.map(function(x){ return {l:x.l, s:x.s||"", m:+x.m||0, ov:+x.ov||0, n:x.n, a:x.auto||[], ic:x.ic||"star"}; }));
     if(!force && (HSTTOT + js + JSON.stringify(HPROGS) + HSTBEN + '|' + HSTBM) === hstLast) return; hstLast = HSTTOT + js + JSON.stringify(HPROGS) + HSTBEN + '|' + HSTBM;
