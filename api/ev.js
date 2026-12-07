@@ -36,7 +36,7 @@ module.exports = async (req, res) => {
     const it = list.filter(x => x.s === slug)[0];
     const Q = it ? (EV.Q[it.ty] || EV.Q.prog) : null;
     const title = it ? it.n : "استبانة تقييم";
-    const desc = it ? Q.title + " — مدارس الذكر الأهلية · توجيه الطالبات. شاركينا رأيكِ (بدون اسم)." : "مدارس الذكر الأهلية · توجيه الطالبات";
+    const desc = it ? Q.title + " — مدارس الذكر الأهلية · توجيه الطالبات. " + (Q.txt && !Q.txt.opt ? "سجّلي حضورك وشاركينا رأيكِ." : "شاركينا رأيكِ (بدون اسم).") : "مدارس الذكر الأهلية · توجيه الطالبات";
     const url = base + "/e/" + slug, img = base + ((Q && Q.logo) || "/thikr-logo.png");
     const tags =
       '<title>' + esc(title) + ' — ' + esc(it ? Q.title : "توجيه الطالبات") + '</title>\n' +
