@@ -1091,7 +1091,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "09/12/2026 - 02:00 م بتوقيت السعودية";
+  var LASTUP = "09/12/2026 - 02:30 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -4123,9 +4123,18 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       var sg = dmSug(p);
       return '<div class="card" style="margin-bottom:8px"><b>'+esc(p.n)+'</b> <span class="hint">· '+esc(GRN[p.g] || "")+' · '+p.m.map(function(m){ return HM[m - 1]; }).join("، ")+'</span><div class="chips" style="margin-top:6px">'+
         (sg.length ? sg.map(function(x){ return '<button type="button" class="tab" data-dpick="'+i+'|'+esc(x.id)+'">'+esc(x.n)+' · '+esc(x.cls || "")+'</button>'; }).join("") : '<span class="hint">لا اقتراحات.</span>')+
-        '<button type="button" class="btn small ghost" data-dpnew="'+i+'">إضافتها كطالبة جديدة</button> <button type="button" class="x" data-dpign="'+i+'">تجاهل</button></div></div>';
+        '<button type="button" class="btn small ghost" data-dpnew="'+i+'">إضافتها كطالبة جديدة</button> <button type="button" class="x" data-dpign="'+i+'">تجاهل</button></div>'+
+        '<div style="margin-top:8px"><input type="search" data-dpq="'+i+'" placeholder="اكتبي بداية الاسم لتظهر الطالبات…" autocomplete="off" style="max-width:320px"><div class="chips" data-dpr="'+i+'" style="margin-top:6px"></div></div></div>';
     }).join("") : '';
   }
+  document.addEventListener("input", function(e){
+    var q = e.target.closest && e.target.closest("[data-dpq]"); if(!q) return;
+    var i = +q.dataset.dpq, p = DPEND[i], box = document.querySelector('[data-dpr="'+i+'"]'); if(!p || !box) return;
+    var ts = nrm(q.value).split(" ").filter(Boolean); if(!ts.length){ box.innerHTML = ""; return; }
+    var r = students.filter(function(x){ var w = nrm(x.n).split(" "); return ts.every(function(t){ return w.some(function(y){ return y.indexOf(t) === 0; }); }); })
+      .sort(function(a, b){ return ((+b.g === p.g) - (+a.g === p.g)) || (nrm(a.n) < nrm(b.n) ? -1 : 1); }).slice(0, 10);
+    box.innerHTML = r.length ? r.map(function(x){ return '<button type="button" class="tab" data-dpick="'+i+'|'+esc(x.id)+'">'+esc(x.n)+' · '+esc(x.cls || "")+'</button>'; }).join("") : '<span class="hint">لا توجد طالبة بهذه البداية.</span>';
+  });
   document.addEventListener("click", async function(e){
     var t = e.target, ib = t.closest && t.closest("#disImpB"), pk = t.closest && t.closest("[data-dpick]"), ig = t.closest && t.closest("[data-dpign]"), nw = t.closest && t.closest("[data-dpnew]");
     if(!ib && !pk && !ig && !nw) return;
