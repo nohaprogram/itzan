@@ -1091,7 +1091,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "09/12/2026 - 02:30 م بتوقيت السعودية";
+  var LASTUP = "09/12/2026 - 03:00 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3672,7 +3672,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     });
   }
   /* درجات الدوريات: رفع المعلمة من Excel، والموجهة ترى الضعيفات والمتحسنات */
-  var GRX = ["الأول","الثاني","الثالث","الرابع"], GRP = {sub:null, ex:"الأول", mx:"", col:-1, rows:null, shape:null, fn:""}, GRM = [];
+  var GRX = ["الأول","الثاني","الثالث","الرابع"], GRP = {sub:null, ex:"الأول", mx:"", col:-1, rows:null, shape:null, fn:"", man:[], img:""}, GRM = [];
   function grdNum(v){ v = String(v == null ? "" : v).replace(/[٠-٩]/g, function(d){ return d.charCodeAt(0) - 1632; }).replace(/٫/g, ".").replace(/[^\d.]/g, ""); return v === "" || isNaN(+v) ? null : +v; }
   async function grdRead(file){
     var nm = file.name.toLowerCase(), rows;
@@ -3711,7 +3711,11 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     return {h:h, data:data, nc:nc, gc:gc};
   }
   function grdRows(){
-    var s = GRP.shape; if(!s || GRP.col < 0) return [];
+    var s = GRP.shape, fr = (!s || GRP.col < 0) ? [] : grdFileRows(s);
+    GRP.man.forEach(function(m){ if(m.g == null) return; fr = fr.filter(function(r){ return r.sid !== m.sid; }); fr.push({n:m.n, g:m.g, sid:m.sid, cls:m.cls, sn:m.n}); });
+    return fr;
+  }
+  function grdFileRows(s){
     return s.data.map(function(r){ var n = (r[s.nc] || "").trim(), g = grdNum(r[GRP.col]); if(!n || g === null) return null; var st = msgFind(n); return {n:n, g:g, sid:st ? st.id : "", cls:st ? (st.cls || "") : "", sn:st ? st.n : ""}; }).filter(Boolean);
   }
   function grdCol(i){ var h = GRP.shape.h[i]; return h || ("عمود " + (i + 1)); }
@@ -3723,14 +3727,20 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       '<label>الدوري<select data-gf="ex">'+GRX.map(function(t){ return '<option'+(t === GRP.ex ? ' selected' : '')+'>'+t+'</option>'; }).join("")+'</select></label>'+
       '<label>الدرجة الكاملة للدوري<input type="text" inputmode="decimal" data-gf="mx" value="'+ea(GRP.mx)+'" placeholder="مثال: 20"></label></div>'+
       '<label style="display:block;margin-top:8px">ملف الدرجات<input type="file" id="gFile" accept=".xlsx,.csv,.txt"></label></div>';
+    GRP.rows = grdRows();
     if(GRP.shape){
-      var s = GRP.shape, rs = GRP.rows = grdRows(), weak = rs.filter(function(r){ return r.g < 14; }), un = rs.filter(function(r){ return !r.sid; });
+      var s = GRP.shape, rs = GRP.rows, weak = rs.filter(function(r){ return r.g < 14; }), un = rs.filter(function(r){ return !r.sid; });
       o += '<div class="card"><div class="row"><label>عمود الدرجة<select data-gf="col">'+s.gc.map(function(i){ return '<option value="'+i+'"'+(i === GRP.col ? ' selected' : '')+'>'+ea(grdCol(i))+'</option>'; }).join("")+'</select></label></div>'+
         '<p class="hint">'+ea(GRP.fn)+' — '+arNum(rs.length)+' طالبة، منها <b style="color:#b4231f">'+arNum(weak.length)+' ضعيفة</b>'+(un.length ? '، و'+arNum(un.length)+' لم تُطابق قائمة الطالبات (لن تُحفظ)' : '')+'.</p>'+
         '<div class="scroll" style="max-height:320px"><table class="pltab"><thead><tr><th>الاسم في الملف</th><th>الطالبة</th><th>الدرجة</th><th>الحالة</th></tr></thead><tbody>'+
         rs.map(function(r){ return '<tr><td>'+esc(r.n)+'</td><td>'+(r.sid ? esc(r.sn)+' <small class="hint">'+esc(r.cls)+'</small>' : '<span class="pill warn">غير مطابقة</span>')+'</td><td>'+arNum(r.g)+'</td><td>'+(r.g < 14 ? '<span class="pill bad">ضعيفة</span>' : '<span class="pill good">جيدة</span>')+'</td></tr>'; }).join("")+'</tbody></table></div>'+
         '<div class="actions"><button type="button" class="btn" data-ga="save">حفظ الدرجات وإرسالها لموجهة الطالبات</button> <button type="button" class="btn ghost" data-ga="lag">إضافة الضعيفات إلى بيان المتأخرات</button></div></div>';
     }
+    o += '<div class="card"><b>أو أدخلي الدرجات يدويًا</b><p class="hint" style="margin:4px 0 8px">اكتبي بداية اسم الطالبة فتظهر الأسماء، اختاري الطالبة ثم اكتبي درجتها. يمكنك أيضًا إرفاق صورة كشف الدرجات لتنظري إليها وأنتِ تُدخلين (الصورة تُعرض لك فقط ولا تُحفظ).</p>'+
+      '<label style="display:block;margin-bottom:6px">صورة الكشف (اختياري)<input type="file" id="gImg" accept="image/*"></label>'+(GRP.img ? '<a href="'+GRP.img+'" target="_blank" rel="noopener"><img src="'+GRP.img+'" alt="صورة الكشف" style="max-width:100%;max-height:300px;border:1px solid #ddd;border-radius:8px;margin-bottom:8px"></a>' : '')+
+      '<input type="search" id="gQ" placeholder="اكتبي بداية اسم الطالبة…" autocomplete="off" style="max-width:320px"><div class="chips" id="gQR" style="margin-top:6px"></div>'+
+      (GRP.man.length ? '<table class="pltab" style="margin-top:8px"><thead><tr><th>الطالبة</th><th>الفصل</th><th>الدرجة</th><th>الحالة</th><th></th></tr></thead><tbody>'+GRP.man.map(function(m, i){ return '<tr><td>'+esc(m.n)+'</td><td>'+esc(m.cls)+'</td><td><input type="text" inputmode="decimal" data-gm="'+i+'" value="'+ea(m.g == null ? "" : m.g)+'" style="width:80px"></td><td>'+(m.g == null ? '' : (m.g < 14 ? '<span class="pill bad">ضعيفة</span>' : '<span class="pill good">جيدة</span>'))+'</td><td><button type="button" class="btn small ghost" data-ga="mdel" data-i="'+i+'">حذف</button></td></tr>'; }).join("")+'</tbody></table>'+
+      '<div class="actions"><button type="button" class="btn" data-ga="save">حفظ الدرجات وإرسالها لموجهة الطالبات</button> <button type="button" class="btn ghost" data-ga="lag">إضافة الضعيفات إلى بيان المتأخرات</button></div>' : '')+'</div>';
     o += '<div class="card"><b>دورياتي المحفوظة</b>'+(GRM.length ? '<table class="pltab" style="margin-top:6px"><thead><tr><th>المادة</th><th>الدوري</th><th>الطالبات</th><th>الضعيفات</th><th></th></tr></thead><tbody>'+GRM.map(function(e, i){ return '<tr><td>'+esc(e.sub)+'</td><td>'+esc(e.lb)+'</td><td>'+arNum(e.rows.length)+'</td><td>'+arNum(e.rows.filter(function(r){ return r.g < 14; }).length)+'</td><td><button type="button" class="btn small ghost" data-ga="del" data-i="'+i+'">حذف</button></td></tr>'; }).join("")+'</tbody></table>' : '<p class="hint">لم تحفظي أي دوري بعد.</p>')+'</div>';
     el.innerHTML = o;
   }
@@ -3760,7 +3770,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     if(!$("#d-grd") || $("#d-grd").hidden) return;
     var g = $("#grdG").value, c = $("#grdC").value, sb = $("#grdS").value, ex = $("#grdE").value, th = grdNum($("#grdT").value) || 14;
     var all = grdSeries(), sg = {}; students.forEach(function(s){ sg[s.id] = s; });
-    var subs = {}; all.forEach(function(o){ subs[o.sub] = 1; });
+    var subs = {}; all.forEach(function(o){ subs[o.sub] = 1; }); LAGS.forEach(function(d){ if(d.subject && ((d.rows || []).length || ((d.hn || {}).imp || []).length)) subs[d.subject] = 1; });
     var cl = {}; all.forEach(function(o){ var s = sg[o.sid]; if(s && s.cls && (!g || String(s.g) === g)) cl[s.cls] = 1; });
     var cs = $("#grdC"), ss = $("#grdS"), cv = cs.value, sv = ss.value;
     cs.innerHTML = '<option value="">كل الفصول</option>' + Object.keys(cl).sort().map(function(x){ return '<option>'+esc(x)+'</option>'; }).join(""); cs.value = cl[cv] ? cv : ""; c = cs.value;
@@ -3778,12 +3788,22 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       }
     });
     weak.sort(function(a, b){ return a.e.g - b.e.g; }); imp.sort(function(a, b){ return b.d - a.d; });
+    var seen = {}; all.forEach(function(o){ seen[o.sid+"|"+o.sub] = 1; });
+    var mw = [], mi = [];
+    LAGS.forEach(function(d){
+      var sub = d.subject || ""; if(sb && sub !== sb) return;
+      var okS = function(r){ var s = sg[r.sid] || {}; return (!g || String(s.g) === g) && (!c || (s.cls || r.cls) === c); };
+      if(!ex) (d.rows || []).forEach(function(r){ if(r.sid && !seen[r.sid+"|"+sub] && okS(r)) mw.push({r:r, d:d, sub:sub}); });
+      if(!ex) ((d.hn || {}).imp || []).forEach(function(r){ if(r.sid && okS(r)) mi.push({r:r, d:d, sub:r.subj || sub}); });
+    });
     var added = function(w){ return LAGS.some(function(d){ return d.n === w.o.t && (d.rows || []).some(function(r){ return r.sid === w.o.sid; }); }); };
     $("#grdInfo").textContent = all.length ? "من "+arNum(all.length)+" سجل (طالبة × مادة) رفعتها المعلمات. الحد: أقل من "+arNum(th)+"." : "لم ترفع أي معلمة درجات بعد. تظهر هنا بعد أن ترفع المعلمة ملف الدرجات من حسابها (تبويب «درجات الدوريات»).";
     $("#grdWeak").innerHTML = weak.length ? '<thead><tr><th>✓</th><th>الطالبة</th><th>الفصل</th><th>المادة</th><th>الدوري</th><th>الدرجة</th><th>المعلمة</th><th></th></tr></thead><tbody>'+weak.map(function(w, i){
-      var k = w.o.sid+"|"+w.o.sub; return '<tr><td><input type="checkbox" data-gsel="'+esc(k)+'"'+(GRSEL[k] ? ' checked' : '')+'></td><td>'+esc(w.o.n)+'</td><td>'+esc((sg[w.o.sid] || {}).cls || w.o.cls)+'</td><td>'+esc(w.o.sub)+'</td><td>'+esc(w.e.lb)+'</td><td><b style="color:#b4231f">'+arNum(w.e.g)+'</b> من '+arNum(w.e.mx)+'</td><td>'+esc(w.o.t)+'</td><td>'+(added(w) ? '<span class="pill good">مضافة للمتأخرات</span>' : '')+'</td></tr>'; }).join("")+'</tbody>' : '<tbody><tr><td class="empty">لا توجد طالبات ضعيفات.</td></tr></tbody>';
+      var k = w.o.sid+"|"+w.o.sub; return '<tr><td><input type="checkbox" data-gsel="'+esc(k)+'"'+(GRSEL[k] ? ' checked' : '')+'></td><td>'+esc(w.o.n)+'</td><td>'+esc((sg[w.o.sid] || {}).cls || w.o.cls)+'</td><td>'+esc(w.o.sub)+'</td><td>'+esc(w.e.lb)+'</td><td><b style="color:#b4231f">'+arNum(w.e.g)+'</b> من '+arNum(w.e.mx)+'</td><td>'+esc(w.o.t)+'</td><td>'+(added(w) ? '<span class="pill good">مضافة للمتأخرات</span>' : '')+'</td></tr>'; }).join("")+'</tbody>' : '<tbody><tr><td class="empty">لا توجد طالبات ضعيفات من الدرجات المرفوعة.</td></tr></tbody>';
+    if(mw.length){ $("#grdWeak").innerHTML += '<tbody><tr><td colspan="8" style="background:var(--soft);font-weight:700">طالبات سجّلتهن المعلمات يدويًا في بيان المتأخرات ('+arNum(mw.length)+')</td></tr>'+mw.map(function(m){ return '<tr><td></td><td>'+esc(m.r.n)+'</td><td>'+esc((sg[m.r.sid] || {}).cls || m.r.cls)+'</td><td>'+esc(m.sub)+'</td><td><span class="pill warn">يدوي</span></td><td>'+(m.r.grade ? '<b style="color:#b4231f">'+esc(m.r.grade)+'</b>' : '—')+'</td><td>'+esc(m.d.n || "")+'</td><td>'+(m.r.rs ? '<small class="hint">'+esc(m.r.rs)+'</small>' : '')+'</td></tr>'; }).join("")+'</tbody>'; }
     $("#grdImp").innerHTML = imp.length ? '<thead><tr><th>الطالبة</th><th>الفصل</th><th>المادة</th><th>من ← إلى</th><th>السبب</th></tr></thead><tbody>'+imp.map(function(m){
       return '<tr><td>'+esc(m.o.n)+'</td><td>'+esc((sg[m.o.sid] || {}).cls || m.o.cls)+'</td><td>'+esc(m.o.sub)+'</td><td>'+arNum(m.p.g)+' ← <b style="color:#1d7a4a">'+arNum(m.q.g)+'</b> <small class="hint">('+esc(m.p.lb)+' ← '+esc(m.q.lb)+')</small></td><td>'+m.why.map(function(x){ return '<span class="pill good">'+x+'</span>'; }).join(" ")+'</td></tr>'; }).join("")+'</tbody>' : '<tbody><tr><td class="empty">'+(ex ? 'اختاري «آخر دوري» لعرض المتحسنات.' : 'لا توجد متحسنات بعد (تظهر عند رفع دوريين أو أكثر).')+'</td></tr></tbody>';
+    if(mi.length){ $("#grdImp").innerHTML += '<tbody><tr><td colspan="5" style="background:var(--soft);font-weight:700">متحسنات سجّلتهن المعلمات يدويًا ('+arNum(mi.length)+')</td></tr>'+mi.map(function(m){ return '<tr><td>'+esc(m.r.n)+'</td><td>'+esc((sg[m.r.sid] || {}).cls || m.r.cls)+'</td><td>'+esc(m.sub)+'</td><td>'+esc(m.r.prev || "—")+' ← <b style="color:#1d7a4a">'+esc(m.r.cur || "—")+'</b></td><td><span class="pill good">'+esc(m.d.n || "المعلمة")+'</span>'+(m.r.rf ? ' <small class="hint">'+esc(m.r.rf)+'</small>' : '')+'</td></tr>'; }).join("")+'</tbody>'; }
     var n = Object.keys(GRSEL).length; $("#grdAdd").textContent = "إضافة المحدّدات إلى المتأخرات دراسيًا ("+arNum(n)+")";
     window.__grdWeak = weak;
   }
@@ -4398,12 +4418,24 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
           if(GRP.shape.nc < 0 || GRP.col < 0){ toast("لم أجد عمود الأسماء أو الدرجات في الملف"); GRP.shape = null; }
         }catch(x){ toast("تعذّرت قراءة الملف. احفظيه بصيغة xlsx أو csv"); GRP.shape = null; }
         renderGrd(); return; }
+      if(f.id === "gImg"){ var im = f.files && f.files[0]; if(GRP.img){ try{ URL.revokeObjectURL(GRP.img); }catch(x){} } GRP.img = im ? URL.createObjectURL(im) : ""; renderGrd(); return; }
+      if(f.dataset && f.dataset.gm != null){ var mm = GRP.man[+f.dataset.gm]; if(mm){ mm.g = grdNum(f.value); } renderGrd(); return; }
       var k = f.dataset && f.dataset.gf; if(!k) return;
       if(k === "col") GRP.col = +f.value; else GRP[k] = f.value;
       renderGrd();
     });
+    tg.addEventListener("input", function(e){
+      if(e.target.id !== "gQ") return;
+      var ts = nrm(e.target.value).split(" ").filter(Boolean), box = $("#gQR"); if(!ts.length){ box.innerHTML = ""; return; }
+      var mine = S.T.classes || [], r = students.filter(function(x){ var w = nrm(x.n).split(" "); return ts.every(function(t){ return w.some(function(y){ return y.indexOf(t) === 0; }); }); })
+        .sort(function(a, b){ return ((mine.indexOf(b.cls) > -1) - (mine.indexOf(a.cls) > -1)) || (nrm(a.n) < nrm(b.n) ? -1 : 1); }).slice(0, 10);
+      box.innerHTML = r.length ? r.map(function(x){ return '<button type="button" class="tab" data-gpick="'+esc(x.id)+'">'+esc(x.n)+' · '+esc(x.cls || "")+'</button>'; }).join("") : '<span class="hint">لا توجد طالبة بهذه البداية.</span>';
+    });
     tg.addEventListener("click", function(e){
+      var pk = e.target.closest("[data-gpick]");
+      if(pk){ var st = stu(pk.dataset.gpick); if(st && !GRP.man.some(function(m){ return m.sid === st.id; })) GRP.man.push({sid:st.id, n:st.n, cls:st.cls || "", g:null}); renderGrd(); setTimeout(function(){ var q = $("#gQ"); if(q) q.focus(); }, 0); return; }
       var b = e.target.closest("[data-ga]"); if(!b) return;
+      if(b.dataset.ga === "mdel"){ GRP.man.splice(+b.dataset.i, 1); renderGrd(); return; }
       if(b.dataset.ga === "save"){ grdSave(); return; }
       if(b.dataset.ga === "lag"){
         var added = 0; (GRP.rows || []).filter(function(r){ return r.sid && r.g < 14; }).forEach(function(r){
