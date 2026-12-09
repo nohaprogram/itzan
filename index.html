@@ -460,6 +460,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     <button class="tab" type="button" data-d="acc" aria-pressed="false">حسابات الموظفات</button>
     <button class="tab" type="button" data-d="rem" aria-pressed="false">الخطط العلاجية</button>
     <button class="tab" type="button" data-d="ahw" aria-pressed="false">أحوال الطالبات</button>
+    <button class="tab" type="button" data-d="grd" aria-pressed="false">درجات الدوريات</button>
     <button class="tab" type="button" data-d="msg" aria-pressed="false">رسائل أولياء الأمور</button>
     <button class="tab" type="button" data-d="dis" aria-pressed="false">المنضبطات</button>
     <button class="tab" type="button" data-d="rep" aria-pressed="false">التقارير والنسخ الاحتياطي</button>
@@ -557,6 +558,23 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     <p class="hint">اسم كل طالبة يُكتب مرة واحدة مع كل موادها ودرجاتها من جميع المعلمات، وتُنشأ لها خطة علاجية تلقائيًا.</p>
     <p class="hint" id="remInfo"></p>
     <div class="scroll"><table id="remTable"></table></div>
+  </div>
+  <div id="d-grd" hidden>
+    <h3 class="section-title">درجات الدوريات — الضعيفات والمتحسنات <span class="pill warn">سرّي</span></h3>
+    <p class="hint" id="grdInfo"></p>
+    <div class="card form"><div class="row">
+      <label>الصف <select id="grdG"><option value="">الكل</option><option value="1">أول ثانوي</option><option value="2">ثاني ثانوي</option><option value="3">ثالث ثانوي</option></select></label>
+      <label>الفصل <select id="grdC"><option value="">كل الفصول</option></select></label>
+      <label>المادة <select id="grdS"><option value="">كل المواد</option></select></label>
+      <label>الدوري <select id="grdE"><option value="">آخر دوري لكل مادة</option><option>الأول</option><option>الثاني</option><option>الثالث</option><option>الرابع</option></select></label>
+      <label>حد الضعف (أقل من) <input type="text" inputmode="decimal" id="grdT" value="14" style="width:80px"></label>
+    </div></div>
+    <h3 class="section-title" style="margin-top:14px">الطالبات الضعيفات</h3>
+    <div class="card scroll"><table class="pltab" id="grdWeak"></table></div>
+    <div class="actions"><button type="button" class="btn" id="grdAdd">إضافة المحدّدات إلى المتأخرات دراسيًا (٠)</button> <button type="button" class="btn ghost" id="grdAll">تحديد الكل</button> <button type="button" class="btn ghost" id="grdNone">إلغاء التحديد</button></div>
+    <h3 class="section-title" style="margin-top:14px">الطالبات المتحسنات</h3>
+    <p class="hint">تُعدّ الطالبة متحسنة إذا خرجت من الضعف (كانت أقل من الحد وصارت فوقه) أو ارتفعت درجتها ٣ درجات فأكثر عن الدوري السابق في المادة نفسها.</p>
+    <div class="card scroll"><table class="pltab" id="grdImp"></table></div>
   </div>
   <div id="d-msg" hidden>
     <h3 class="section-title">رسائل أولياء الأمور بالواتساب <span class="pill warn">سرّي — لك وحدك</span></h3>
@@ -974,12 +992,14 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     <button class="tab" type="button" data-t="plan" aria-pressed="false">سجل الخطة العلاجية</button>
     <button class="tab" type="button" data-t="honor" aria-pressed="false">المتفوقات والمتحسنات</button>
     <button class="tab" type="button" data-t="lag" aria-pressed="false">بيان المتأخرات دراسيًا</button>
+    <button class="tab" type="button" data-t="grd" aria-pressed="false">درجات الدوريات</button>
     <button class="tab" type="button" data-t="dis" id="tfDisTab" aria-pressed="false" hidden>ترشيح المنضبطات</button>
   </div>
   <div id="tfWeekly"></div>
   <div id="tfPlan" hidden></div>
   <div id="tfHonor" hidden></div>
   <div id="tfLag" hidden></div>
+  <div id="tfGrd" hidden></div>
   <div id="tfDis" hidden></div>
 </section>
 
@@ -1071,7 +1091,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "06/12/2026 - 09:45 م بتوقيت السعودية";
+  var LASTUP = "09/12/2026 - 02:00 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -2582,7 +2602,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       (sel.length ? '<button type="button" class="tg sm" data-clsall="1" aria-pressed="'+(!!S.T.all)+'">عرض كل الطالبات</button>' : '')+'</div>'+
       (sel.length ? '<div class="hint" style="margin-top:6px">'+sel.length+' فصل · '+n+' طالبة'+(S.T.all ? ' (القائمة تعرض الجميع الآن)' : '')+'</div>' : '') : '<div class="hint">تظهر هنا فصول المدرسة بعد إضافة قوائم الطالبات.</div>';
   }
-  function tfRedrawAll(){ saveTeacher(); renderTop(); renderWeekly(); renderPlan(); renderHonor(); renderLag(); }
+  function tfRedrawAll(){ saveTeacher(); renderTop(); renderWeekly(); renderPlan(); renderHonor(); renderLag(); renderGrd(); }
   /* المتفوقات والمتحسنات */
   var LAGR = ["ضعف الأساسيات","كثرة الغياب","عدم أداء الواجبات","ضعف التركيز","ظروف أسرية","ظروف صحية","ضعف الدافعية","بطء الاستيعاب"];
   var LAGA = ["خطة علاجية","تواصل مع ولي الأمر","حصص تقوية","إحالة لموجهة الطالبات","متابعة أسبوعية"];
@@ -2894,7 +2914,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     }
     if((b = e.target.closest("#tfTabs [data-t]"))){
       $$("#tfTabs .tab").forEach(function(x){ x.setAttribute("aria-pressed", x === b); });
-      $("#tfWeekly").hidden = b.dataset.t !== "weekly"; $("#tfPlan").hidden = b.dataset.t !== "plan"; $("#tfHonor").hidden = b.dataset.t !== "honor"; $("#tfLag").hidden = b.dataset.t !== "lag"; $("#tfDis").hidden = b.dataset.t !== "dis"; if(b.dataset.t === "dis") nomDraw(); return;
+      $("#tfWeekly").hidden = b.dataset.t !== "weekly"; $("#tfPlan").hidden = b.dataset.t !== "plan"; $("#tfHonor").hidden = b.dataset.t !== "honor"; $("#tfLag").hidden = b.dataset.t !== "lag"; $("#tfGrd").hidden = b.dataset.t !== "grd"; if(b.dataset.t === "grd"){ renderGrd(); grdLoadMine(); } $("#tfDis").hidden = b.dataset.t !== "dis"; if(b.dataset.t === "dis") nomDraw(); return;
     }
     if((b = e.target.closest("[data-act]"))){
       var a = b.dataset.act, i = +b.dataset.i;
@@ -3651,6 +3671,137 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       audit("رسالة واتساب لولي أمر", a.dataset.wan || ""); setTimeout(msgDraw, 300);
     });
   }
+  /* درجات الدوريات: رفع المعلمة من Excel، والموجهة ترى الضعيفات والمتحسنات */
+  var GRX = ["الأول","الثاني","الثالث","الرابع"], GRP = {sub:null, ex:"الأول", mx:"", col:-1, rows:null, shape:null, fn:""}, GRM = [];
+  function grdNum(v){ v = String(v == null ? "" : v).replace(/[٠-٩]/g, function(d){ return d.charCodeAt(0) - 1632; }).replace(/٫/g, ".").replace(/[^\d.]/g, ""); return v === "" || isNaN(+v) ? null : +v; }
+  async function grdRead(file){
+    var nm = file.name.toLowerCase(), rows;
+    if(/\.(csv|txt)$/.test(nm)){ rows = msgCsv(await file.text()); }
+    else {
+      if(!window.JSZip) throw new Error("jszip");
+      var z = await JSZip.loadAsync(await file.arrayBuffer()), ss = [], P = new DOMParser(), sx = z.file("xl/sharedStrings.xml");
+      if(sx){ var sd = P.parseFromString(await sx.async("string"), "text/xml"); ss = Array.prototype.map.call(sd.getElementsByTagName("si"), function(si){ return Array.prototype.map.call(si.getElementsByTagName("t"), function(t){ return t.textContent; }).join(""); }); }
+      var sh = Object.keys(z.files).filter(function(k){ return /^xl\/worksheets\/sheet\d+\.xml$/.test(k); }).sort(function(a, b){ return parseInt(a.match(/(\d+)\.xml/)[1]) - parseInt(b.match(/(\d+)\.xml/)[1]); })[0];
+      if(!sh) throw new Error("sheet");
+      var d = P.parseFromString(await z.file(sh).async("string"), "text/xml"); rows = [];
+      Array.prototype.forEach.call(d.getElementsByTagName("row"), function(r){
+        var o = [];
+        Array.prototype.forEach.call(r.getElementsByTagName("c"), function(c){
+          var L = (c.getAttribute("r") || "").replace(/\d/g, ""), ci = 0, i; for(i = 0; i < L.length; i++) ci = ci * 26 + L.charCodeAt(i) - 64; ci--;
+          var t = c.getAttribute("t"), v = c.getElementsByTagName("v")[0], val = "";
+          if(t === "s") val = v ? (ss[+v.textContent] || "") : "";
+          else if(t === "inlineStr") val = Array.prototype.map.call(c.getElementsByTagName("t"), function(x){ return x.textContent; }).join("");
+          else val = v ? v.textContent : "";
+          if(ci >= 0) o[ci] = val;
+        });
+        rows.push(o);
+      });
+    }
+    return rows.map(function(r){ var o = [], i; for(i = 0; i < r.length; i++) o.push(r[i] == null ? "" : String(r[i]).trim()); return o; }).filter(function(r){ return r.some(Boolean); });
+  }
+  function grdShape(rows){
+    var hi = 0, i, k; for(i = 0; i < Math.min(rows.length, 10); i++){ if(rows[i].some(function(c){ return /اسم|الطالب/.test(c); })){ hi = i; break; } }
+    var h = rows[hi] || [], data = rows.slice(hi + 1), n = Math.max.apply(null, rows.map(function(r){ return r.length; }).concat([0])), nc = -1;
+    for(i = 0; i < n; i++){ if(/اسم|الطالب/.test(h[i] || "")){ nc = i; break; } }
+    if(nc < 0){ var best = 0; for(i = 0; i < n; i++){ var t = data.filter(function(r){ return r[i] && grdNum(r[i]) === null; }).length; if(t > best){ best = t; nc = i; } } }
+    var gc = [];
+    for(i = 0; i < n; i++){ if(i === nc) continue;
+      var vals = data.map(function(r){ return grdNum(r[i]); }).filter(function(x){ return x !== null; }), seq = vals.length > 2 && vals.every(function(x, j){ return x === j + 1; });
+      if(vals.length >= Math.max(2, data.length / 2) && !seq) gc.push(i); }
+    return {h:h, data:data, nc:nc, gc:gc};
+  }
+  function grdRows(){
+    var s = GRP.shape; if(!s || GRP.col < 0) return [];
+    return s.data.map(function(r){ var n = (r[s.nc] || "").trim(), g = grdNum(r[GRP.col]); if(!n || g === null) return null; var st = msgFind(n); return {n:n, g:g, sid:st ? st.id : "", cls:st ? (st.cls || "") : "", sn:st ? st.n : ""}; }).filter(Boolean);
+  }
+  function grdCol(i){ var h = GRP.shape.h[i]; return h || ("عمود " + (i + 1)); }
+  function renderGrd(){
+    var el = $("#tfGrd"); if(!el) return;
+    var sub = GRP.sub == null ? (S.T.subject || "") : GRP.sub, o = '<div class="card form"><b>رفع درجات دوري من ملف Excel</b>'+
+      '<p class="hint" style="margin:4px 0 8px">ملف فيه عمود لأسماء الطالبات وعمود للدرجة (xlsx أو csv). الطالبة التي درجتها <b>أقل من ١٤</b> تُعدّ ضعيفة، وتظهر عند موجهة الطالبات تلقائيًا بعد الحفظ.</p>'+
+      '<div class="row"><label>المادة<input type="text" data-gf="sub" value="'+ea(sub)+'" placeholder="مثال: الرياضيات"></label>'+
+      '<label>الدوري<select data-gf="ex">'+GRX.map(function(t){ return '<option'+(t === GRP.ex ? ' selected' : '')+'>'+t+'</option>'; }).join("")+'</select></label>'+
+      '<label>الدرجة الكاملة للدوري<input type="text" inputmode="decimal" data-gf="mx" value="'+ea(GRP.mx)+'" placeholder="مثال: 20"></label></div>'+
+      '<label style="display:block;margin-top:8px">ملف الدرجات<input type="file" id="gFile" accept=".xlsx,.csv,.txt"></label></div>';
+    if(GRP.shape){
+      var s = GRP.shape, rs = GRP.rows = grdRows(), weak = rs.filter(function(r){ return r.g < 14; }), un = rs.filter(function(r){ return !r.sid; });
+      o += '<div class="card"><div class="row"><label>عمود الدرجة<select data-gf="col">'+s.gc.map(function(i){ return '<option value="'+i+'"'+(i === GRP.col ? ' selected' : '')+'>'+ea(grdCol(i))+'</option>'; }).join("")+'</select></label></div>'+
+        '<p class="hint">'+ea(GRP.fn)+' — '+arNum(rs.length)+' طالبة، منها <b style="color:#b4231f">'+arNum(weak.length)+' ضعيفة</b>'+(un.length ? '، و'+arNum(un.length)+' لم تُطابق قائمة الطالبات (لن تُحفظ)' : '')+'.</p>'+
+        '<div class="scroll" style="max-height:320px"><table class="pltab"><thead><tr><th>الاسم في الملف</th><th>الطالبة</th><th>الدرجة</th><th>الحالة</th></tr></thead><tbody>'+
+        rs.map(function(r){ return '<tr><td>'+esc(r.n)+'</td><td>'+(r.sid ? esc(r.sn)+' <small class="hint">'+esc(r.cls)+'</small>' : '<span class="pill warn">غير مطابقة</span>')+'</td><td>'+arNum(r.g)+'</td><td>'+(r.g < 14 ? '<span class="pill bad">ضعيفة</span>' : '<span class="pill good">جيدة</span>')+'</td></tr>'; }).join("")+'</tbody></table></div>'+
+        '<div class="actions"><button type="button" class="btn" data-ga="save">حفظ الدرجات وإرسالها لموجهة الطالبات</button> <button type="button" class="btn ghost" data-ga="lag">إضافة الضعيفات إلى بيان المتأخرات</button></div></div>';
+    }
+    o += '<div class="card"><b>دورياتي المحفوظة</b>'+(GRM.length ? '<table class="pltab" style="margin-top:6px"><thead><tr><th>المادة</th><th>الدوري</th><th>الطالبات</th><th>الضعيفات</th><th></th></tr></thead><tbody>'+GRM.map(function(e, i){ return '<tr><td>'+esc(e.sub)+'</td><td>'+esc(e.lb)+'</td><td>'+arNum(e.rows.length)+'</td><td>'+arNum(e.rows.filter(function(r){ return r.g < 14; }).length)+'</td><td><button type="button" class="btn small ghost" data-ga="del" data-i="'+i+'">حذف</button></td></tr>'; }).join("")+'</tbody></table>' : '<p class="hint">لم تحفظي أي دوري بعد.</p>')+'</div>';
+    el.innerHTML = o;
+  }
+  async function grdLoadMine(){ var id = myTid(); if(!id || !DB) return; try{ var sn = await DB.doc("lagRows/"+id).get(); GRM = (sn.exists && ((sn.data().gr || {}).ex)) || []; renderGrd(); }catch(e){} }
+  async function grdSave(){
+    var sub = (GRP.sub == null ? S.T.subject : GRP.sub) || "", mx = grdNum(GRP.mx), ok = (GRP.rows || []).filter(function(r){ return r.sid; });
+    if(!myTid()){ toast("الحفظ متاح للمعلمة بعد دخولها بكودها"); return; }
+    if(!sub.trim()){ toast("اكتبي المادة"); return; }
+    if(!mx){ toast("اكتبي الدرجة الكاملة للدوري"); return; }
+    if(!ok.length){ toast("لا توجد طالبات مطابقات"); return; }
+    var e = {lb:GRP.ex, sub:sub.trim(), mx:mx, at:Date.now(), tid:myTid(), t:S.T.teacher || "", rows:ok.map(function(r){ return {sid:r.sid, n:r.sn, cls:r.cls, g:r.g}; })};
+    try{
+      await shareMerge(function(cur){ var ex = ((cur.gr || {}).ex || []).filter(function(x){ return !(x.lb === e.lb && x.sub === e.sub); }); ex.push(e); GRM = ex; return {gr:{ex:ex}}; });
+      audit("إرسال درجات", sub+" — الدوري "+e.lb); toast("حُفظت الدرجات وأُرسلت لموجهة الطالبات"); renderGrd();
+    }catch(x){ toast("تعذّر الحفظ، حاولي مرة أخرى"); }
+  }
+  /* واجهة الموجهة */
+  function grdSeries(){
+    var m = {}, tn = {};
+    LAGS.forEach(function(d){ ((d.gr || {}).ex || []).forEach(function(e){ (e.rows || []).forEach(function(r){
+      var k = r.sid + "|" + e.sub, o = m[k] || (m[k] = {sid:r.sid, n:r.n, cls:r.cls, sub:e.sub, t:e.t || d.n || "", tid:e.tid || "", list:[]});
+      o.list.push({lb:e.lb, ord:GRX.indexOf(e.lb), at:e.at || 0, g:r.g, mx:e.mx}); }); }); });
+    return Object.keys(m).map(function(k){ var o = m[k]; o.list.sort(function(a, b){ return (a.ord - b.ord) || (a.at - b.at); }); return o; });
+  }
+  var GRSEL = {};
+  function grdDraw(){
+    if(!$("#d-grd") || $("#d-grd").hidden) return;
+    var g = $("#grdG").value, c = $("#grdC").value, sb = $("#grdS").value, ex = $("#grdE").value, th = grdNum($("#grdT").value) || 14;
+    var all = grdSeries(), sg = {}; students.forEach(function(s){ sg[s.id] = s; });
+    var subs = {}; all.forEach(function(o){ subs[o.sub] = 1; });
+    var cl = {}; all.forEach(function(o){ var s = sg[o.sid]; if(s && s.cls && (!g || String(s.g) === g)) cl[s.cls] = 1; });
+    var cs = $("#grdC"), ss = $("#grdS"), cv = cs.value, sv = ss.value;
+    cs.innerHTML = '<option value="">كل الفصول</option>' + Object.keys(cl).sort().map(function(x){ return '<option>'+esc(x)+'</option>'; }).join(""); cs.value = cl[cv] ? cv : ""; c = cs.value;
+    ss.innerHTML = '<option value="">كل المواد</option>' + Object.keys(subs).sort().map(function(x){ return '<option>'+esc(x)+'</option>'; }).join(""); ss.value = subs[sv] ? sv : ""; sb = ss.value;
+    var f = all.filter(function(o){ var s = sg[o.sid] || {}; return (!g || String(s.g) === g) && (!c || (s.cls || o.cls) === c) && (!sb || o.sub === sb); });
+    var weak = [], imp = [];
+    f.forEach(function(o){
+      var last = ex ? o.list.filter(function(x){ return x.lb === ex; })[0] : o.list[o.list.length - 1];
+      if(last && last.g < th) weak.push({o:o, e:last});
+      if(!ex && o.list.length >= 2){
+        var p = o.list[o.list.length - 2], q = o.list[o.list.length - 1], why = [];
+        if(p.g < th && q.g >= th) why.push("خرجت من الضعف");
+        if(q.g - p.g >= 3) why.push("ارتفعت "+arNum(Math.round((q.g - p.g) * 10) / 10)+" درجات");
+        if(why.length) imp.push({o:o, p:p, q:q, why:why, d:q.g - p.g});
+      }
+    });
+    weak.sort(function(a, b){ return a.e.g - b.e.g; }); imp.sort(function(a, b){ return b.d - a.d; });
+    var added = function(w){ return LAGS.some(function(d){ return d.n === w.o.t && (d.rows || []).some(function(r){ return r.sid === w.o.sid; }); }); };
+    $("#grdInfo").textContent = all.length ? "من "+arNum(all.length)+" سجل (طالبة × مادة) رفعتها المعلمات. الحد: أقل من "+arNum(th)+"." : "لم ترفع أي معلمة درجات بعد. تظهر هنا بعد أن ترفع المعلمة ملف الدرجات من حسابها (تبويب «درجات الدوريات»).";
+    $("#grdWeak").innerHTML = weak.length ? '<thead><tr><th>✓</th><th>الطالبة</th><th>الفصل</th><th>المادة</th><th>الدوري</th><th>الدرجة</th><th>المعلمة</th><th></th></tr></thead><tbody>'+weak.map(function(w, i){
+      var k = w.o.sid+"|"+w.o.sub; return '<tr><td><input type="checkbox" data-gsel="'+esc(k)+'"'+(GRSEL[k] ? ' checked' : '')+'></td><td>'+esc(w.o.n)+'</td><td>'+esc((sg[w.o.sid] || {}).cls || w.o.cls)+'</td><td>'+esc(w.o.sub)+'</td><td>'+esc(w.e.lb)+'</td><td><b style="color:#b4231f">'+arNum(w.e.g)+'</b> من '+arNum(w.e.mx)+'</td><td>'+esc(w.o.t)+'</td><td>'+(added(w) ? '<span class="pill good">مضافة للمتأخرات</span>' : '')+'</td></tr>'; }).join("")+'</tbody>' : '<tbody><tr><td class="empty">لا توجد طالبات ضعيفات.</td></tr></tbody>';
+    $("#grdImp").innerHTML = imp.length ? '<thead><tr><th>الطالبة</th><th>الفصل</th><th>المادة</th><th>من ← إلى</th><th>السبب</th></tr></thead><tbody>'+imp.map(function(m){
+      return '<tr><td>'+esc(m.o.n)+'</td><td>'+esc((sg[m.o.sid] || {}).cls || m.o.cls)+'</td><td>'+esc(m.o.sub)+'</td><td>'+arNum(m.p.g)+' ← <b style="color:#1d7a4a">'+arNum(m.q.g)+'</b> <small class="hint">('+esc(m.p.lb)+' ← '+esc(m.q.lb)+')</small></td><td>'+m.why.map(function(x){ return '<span class="pill good">'+x+'</span>'; }).join(" ")+'</td></tr>'; }).join("")+'</tbody>' : '<tbody><tr><td class="empty">'+(ex ? 'اختاري «آخر دوري» لعرض المتحسنات.' : 'لا توجد متحسنات بعد (تظهر عند رفع دوريين أو أكثر).')+'</td></tr></tbody>';
+    var n = Object.keys(GRSEL).length; $("#grdAdd").textContent = "إضافة المحدّدات إلى المتأخرات دراسيًا ("+arNum(n)+")";
+    window.__grdWeak = weak;
+  }
+  async function grdToLag(){
+    var sel = (window.__grdWeak || []).filter(function(w){ return GRSEL[w.o.sid+"|"+w.o.sub]; }), th = grdNum($("#grdT").value) || 14;
+    if(!sel.length){ toast("حدّدي طالبة واحدة على الأقل"); return; }
+    var by = {}; sel.forEach(function(w){ if(w.o.tid) (by[w.o.tid] = by[w.o.tid] || []).push(w); });
+    var n = 0;
+    try{
+      for(var tid in by){
+        var ref = DB.doc("lagRows/"+tid), cur = {}, sn = await ref.get(); if(sn.exists) cur = sn.data() || {};
+        var rows = (cur.rows || []).slice();
+        by[tid].forEach(function(w){ if(!rows.some(function(r){ return r.sid === w.o.sid; })){ rows.push({sid:w.o.sid, n:w.o.n, cls:w.o.cls, grade:String(w.e.g), rs:"درجة الدوري "+w.e.lb+" أقل من "+th, act:""}); n++; } });
+        await ref.set(Object.assign({}, cur, {rows:rows, at:Date.now()}));
+      }
+      GRSEL = {}; audit("إضافة للمتأخرات", arNum(n)+" طالبة من درجات الدوريات"); toast("أُضيفت "+arNum(n)+" طالبة إلى المتأخرات دراسيًا"); grdDraw();
+    }catch(e){ toast("تعذّرت الإضافة، حاولي مرة أخرى"); }
+  }
   var MSGPH = {}, MSGSEL = {}, msgOnly = false;
   var MSGUN = [];
   function msgHas(id, w){ var o = MSGPH[id]; return !!(o && (typeof o === "string" ? w === "g" : o[w])); }
@@ -4228,8 +4379,38 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     bkDl.disabled = false; bkDl.textContent = old;
   });
 
+  (function(){
+    var tg = $("#tfGrd"); if(!tg) return;
+    tg.addEventListener("change", async function(e){
+      var f = e.target;
+      if(f.id === "gFile"){ var fl = f.files && f.files[0]; if(!fl) return;
+        try{ var rows = await grdRead(fl); if(rows.length < 2){ toast("الملف فارغ أو غير مقروء"); return; }
+          GRP.shape = grdShape(rows); GRP.fn = fl.name; GRP.col = GRP.shape.gc.length ? GRP.shape.gc[GRP.shape.gc.length - 1] : -1;
+          if(GRP.shape.nc < 0 || GRP.col < 0){ toast("لم أجد عمود الأسماء أو الدرجات في الملف"); GRP.shape = null; }
+        }catch(x){ toast("تعذّرت قراءة الملف. احفظيه بصيغة xlsx أو csv"); GRP.shape = null; }
+        renderGrd(); return; }
+      var k = f.dataset && f.dataset.gf; if(!k) return;
+      if(k === "col") GRP.col = +f.value; else GRP[k] = f.value;
+      renderGrd();
+    });
+    tg.addEventListener("click", function(e){
+      var b = e.target.closest("[data-ga]"); if(!b) return;
+      if(b.dataset.ga === "save"){ grdSave(); return; }
+      if(b.dataset.ga === "lag"){
+        var added = 0; (GRP.rows || []).filter(function(r){ return r.sid && r.g < 14; }).forEach(function(r){
+          if(S.h.lag.length < 14 && !S.h.lag.some(function(x){ return x.sid === r.sid; })){ S.h.lag.push({sid:r.sid, grade:String(r.g), rs:"", act:""}); added++; } });
+        tfRedrawAll(); toast(added ? "أُضيفت "+arNum(added)+" طالبة إلى بيان المتأخرات" : "لا توجد ضعيفات جديدة لإضافتها (الحد ١٤ طالبة في البيان)"); return; }
+      if(b.dataset.ga === "del"){ var ex = GRM[+b.dataset.i]; if(!ex) return;
+        shareMerge(function(cur){ var l = ((cur.gr || {}).ex || []).filter(function(x){ return !(x.lb === ex.lb && x.sub === ex.sub); }); GRM = l; return {gr:{ex:l}}; }).then(function(){ toast("حُذف الدوري"); renderGrd(); }).catch(function(){ toast("تعذّر الحذف"); }); }
+    });
+    ["#grdG", "#grdC", "#grdS", "#grdE", "#grdT"].forEach(function(q){ var el = $(q); if(el) el.addEventListener("change", function(){ if(q === "#grdG") $("#grdC").value = ""; grdDraw(); }); });
+    $("#d-grd").addEventListener("change", function(e){ var c = e.target.closest("[data-gsel]"); if(!c) return; if(c.checked) GRSEL[c.dataset.gsel] = 1; else delete GRSEL[c.dataset.gsel]; grdDraw(); });
+    $("#grdAdd").addEventListener("click", grdToLag);
+    $("#grdAll").addEventListener("click", function(){ (window.__grdWeak || []).forEach(function(w){ GRSEL[w.o.sid+"|"+w.o.sub] = 1; }); grdDraw(); });
+    $("#grdNone").addEventListener("click", function(){ GRSEL = {}; grdDraw(); });
+  })();
   function dashTab(k){
-    ["inbox","book","scale","plist","parts","fup","surv","plan","part","acc","rem","ahw","msg","dis","rep"].forEach(function(x){ $("#d-"+x).hidden = x !== k; });
+    ["inbox","book","scale","plist","parts","fup","surv","plan","part","acc","rem","ahw","grd","msg","dis","rep"].forEach(function(x){ $("#d-"+x).hidden = x !== k; });
     if(k === "plist" && typeof plStats === "function") plStats();
     if(k === "surv" && typeof evDraw === "function") evDraw();
     if(k === "acc" && typeof accLoad === "function") accLoad(); if(k === "acc" && typeof tcLoad === "function") tcLoad();
@@ -4237,6 +4418,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     if(k === "part" && typeof ptListDraw === "function") ptListDraw();
     if(k === "rem") remDraw();
     if(k === "ahw"){ ahDraw(); audit("فتح", "أحوال الطالبات"); }
+    if(k === "grd") grdDraw();
     if(k === "msg"){ msgInit(); msgDraw(); }
     if(k === "dis") disDraw();
     if(k === "rep") repDraw2();
@@ -4461,7 +4643,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       onColl("ahwShare", function(sn){ AHSH = {}; sn.docs.forEach(function(d){ AHSH[d.id] = d.data(); }); try{ if($("#d-ahw") && !$("#d-ahw").hidden && ahSub === "share") ahDraw(); }catch(e){} });
     }
     if(isStaff && isCounselor) onDoc("lists/plans", function(sn){ PLANS = sn.exists ? (sn.data().p || {}) : {}; try{ remDraw(); }catch(e){} });
-    onColl("lagRows", function(sn){ LAGS = sn.docs.map(function(d){ return d.data(); }); lagDraw(); wkDraw(); try{ nmDraw(); remSync(); if($("#d-rem") && !$("#d-rem").hidden) remDraw(); }catch(e){} nfCheck("lag", LAGS.map(function(d){ return Object.assign({}, d, {_ts:d.at}); }), function(d){ return "أرسلت "+(d.n || "معلمة")+" بيانات جديدة"; }, function(d){ return (d.n || "") + "|" + d.at; }); });
+    onColl("lagRows", function(sn){ LAGS = sn.docs.map(function(d){ return d.data(); }); lagDraw(); wkDraw(); try{ grdDraw(); }catch(e){} try{ nmDraw(); remSync(); if($("#d-rem") && !$("#d-rem").hidden) remDraw(); }catch(e){} nfCheck("lag", LAGS.map(function(d){ return Object.assign({}, d, {_ts:d.at}); }), function(d){ return "أرسلت "+(d.n || "معلمة")+" بيانات جديدة"; }, function(d){ return (d.n || "") + "|" + d.at; }); });
     onDoc("inboxStatus/main", function(sn){ statusMap = (sn.exists && sn.data().map) || {}; applyStatus(); inboxDraw(); refreshDash(); });
     onColl("bookings", function(sn){ bookings = flat(sn); bookDraw(); nfCheck("book", bookings, function(){ return "حجز جديد"; }); refreshDash(); });
     onColl("scaleResults", function(sn){ var all = flatOwn(sn).sort(function(a,b){ return b.id - a.id; }); scResults = all.filter(function(r){ return r.k !== "pl" && r.k !== "ev"; }); PL = all.filter(function(r){ return r.k === "pl"; }); EVR = all.filter(function(r){ return r.k === "ev"; }); scTableDraw(); refreshDash(); plStats(); try{ if(!$("#d-surv").hidden) evDraw(); }catch(e){} });
