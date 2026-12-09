@@ -645,7 +645,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     <details style="margin:18px 0"><summary><b>تحديد المراقبات</b> (يظهر لهن تبويب الترشيح عند دخولهن بكودهن)</summary>
       <div id="monList" class="chips" style="margin-top:8px"></div>
     </details>
-    <div class="actions"><button type="button" class="btn" id="disAll">شهادات الشهر كلها (Word للطباعة)</button><button type="button" class="btn ghost" id="disImgAll">صور الشهادات كلها (ملف مضغوط للإرسال أو للفيديو)</button></div>
+    <div class="actions"><button type="button" class="btn" id="disNames">بيان أسماء منضبطات الشهر (Word)</button><button type="button" class="btn" id="disAll">شهادات الشهر كلها (Word للطباعة)</button><button type="button" class="btn ghost" id="disImgAll">صور الشهادات كلها (ملف مضغوط للإرسال أو للفيديو)</button></div>
   </div>
   <div id="d-rep" hidden>
     <div data-staff hidden>
@@ -1091,7 +1091,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "09/12/2026 - 03:00 م بتوقيت السعودية";
+  var LASTUP = "09/12/2026 - 03:20 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -4342,6 +4342,13 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       try{ await repSave(c ? "شهادة شكر - "+one[0].n+".docx" : "شهادات الشكر - "+disLabel()+".docx", await certDocx(one, disLabel())); audit("تنزيل شهادات", disLabel()+" ("+one.length+")"); toast("تم تنزيل الشهادة"); }
       catch(err){ if(err && err.code === "declined") return; toast("تعذر تجهيز الشهادة"); }
     }
+  });
+  var dnB = $("#disNames");
+  if(dnB) dnB.addEventListener("click", async function(){
+    var l = (DIS[disKey()] || []).slice().sort(function(a, b){ return String(a.cls || "").localeCompare(String(b.cls || ""), "ar", {numeric:true}) || String(a.n).localeCompare(b.n, "ar"); });
+    if(!l.length){ toast("لا توجد طالبات في هذا الشهر"); return; }
+    try{ await repSave("بيان منضبطات "+disLabel()+".docx", tblDocx("بيان الطالبات المنضبطات — برنامج «انضباطي مسؤوليتي»", "الشهر: "+disLabel()+"      عدد الطالبات: "+arNum(l.length), ["م","اسم الطالبة","الفصل"], l.map(function(x, i){ return [arNum(i+1), x.n || "", x.cls || ""]; }), [600, 5200, 2400])); audit("تنزيل بيان", "منضبطات "+disLabel()); toast("تم تنزيل البيان"); }
+    catch(e){ if(e && e.code === "declined") return; toast("تعذر تجهيز البيان"); }
   });
   var lagDl = $("#lagDl");
   if(lagDl) lagDl.addEventListener("click", async function(){
