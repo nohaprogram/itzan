@@ -1091,7 +1091,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "09/12/2026 - 03:20 م بتوقيت السعودية";
+  var LASTUP = "10/12/2026 - 09:00 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3572,15 +3572,32 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     });
     if(ch){ plSave(); fresh.forEach(function(n){ nfQ.push("أُنشئت خطة علاجية للطالبة "+n); }); if(nfT) clearTimeout(nfT); nfT = setTimeout(nfFlush, 600); }
   }
+  function remSoc(o){
+    var x = null, i;
+    for(i = 0; i < AHS.length; i++){ if(AHS[i].s && o.sid && String(AHS[i].s.id) === String(o.sid)){ x = AHS[i]; break; } }
+    if(!x && o.n){ var nn = nrm(o.n); for(i = 0; i < AHS.length; i++){ if(nrm(ahName(AHS[i])) === nn){ x = AHS[i]; break; } } }
+    if(!x) return '<span class="hint">لم تُعبّأ استمارة أحوال لهذه الطالبة</span>';
+    var d = x.d, L = [];
+    function add(l, v){ if(v) L.push('<div><b>'+esc(l)+':</b> '+esc(v)+'</div>'); }
+    var lv = ahF(d, "livew"); if(lv === "حالة أخرى" && ahF(d, "livex")) lv += " ("+ahF(d, "livex")+")";
+    add("تسكن", lv);
+    add("الحالة الاجتماعية لولي الأمر", ahF(d, "gmar"));
+    add("الحالة الاجتماعية للأم", ahF(d, "mmar"));
+    var al = []; if(ahF(d, "falive")) al.push("الأب: "+ahF(d, "falive")); if(ahF(d, "malive")) al.push("الأم: "+ahF(d, "malive")); add("الوالدان", al.join("، "));
+    var gn = ahF(d, "gname"); if(gn) add("ولي الأمر", gn+(ahF(d, "grel") ? " ("+ahF(d, "grel")+")" : ""));
+    var sib = []; if(ahF(d, "bro")) sib.push("إخوة: "+ahF(d, "bro")); if(ahF(d, "sis")) sib.push("أخوات: "+ahF(d, "sis")); if(ahF(d, "ord")) sib.push("ترتيبها: "+ahF(d, "ord")); add("الأسرة", sib.join("، "));
+    var fl = ahFlagChips(d);
+    return (L.join("") || '<span class="hint">لا بيانات اجتماعية مسجلة</span>')+(fl ? '<div style="margin-top:4px">'+fl+'</div>' : "")+'<div class="hint">🔒 سرّي</div>';
+  }
   function remDraw(){
-    var el = $("#remTable"); if(!el) return; remSync();
+    var el = $("#remTable"); if(!el) return; remSync(); try{ if(!AHS.length && AHR.length) ahBuild(); }catch(e){}
     var a = lagAgg();
     $("#remInfo").textContent = a.length ? "عدد الطالبات: "+arNum(a.length)+" · بانتظار إكمال الخطة: "+arNum(a.filter(function(o){ var p = PLANS[o.sid || o.n] || {}; return (p.st || "بانتظار الإكمال") === "بانتظار الإكمال"; }).length) : "لا توجد طالبات بعد. تظهر هنا بمجرد أن تُرسل المعلمة بيان المتأخرات.";
     var ST = ["بانتظار الإكمال","قيد التنفيذ","مكتملة"];
-    el.innerHTML = a.length ? '<thead><tr><th>الطالبة</th><th>الصف</th><th>المواد والدرجات</th><th>الخطة العلاجية</th></tr></thead><tbody>'+a.map(function(o){
+    el.innerHTML = a.length ? '<thead><tr><th>الطالبة</th><th>الصف</th><th>المواد والدرجات</th><th>الحالة الاجتماعية</th><th>الخطة العلاجية</th></tr></thead><tbody>'+a.map(function(o){
       var k = o.sid || o.n, p = PLANS[k] || {}, tp = [];
       LAGS.forEach(function(d){ var q = (d.pls || {})[o.sid]; if(q) tp.push((d.n || "معلمة")+(q.procs ? " ("+arNum(q.procs)+" إجراءات)" : "")); });
-      return '<tr><td>'+esc(o.n || "")+'</td><td>'+esc(o.cls || "")+'</td><td>'+o.subs.map(function(x){ return esc(x.s || x.t || "")+(x.g ? ' ('+esc(x.g)+')' : '')+(x.rs ? ' — '+esc(x.rs) : ''); }).join("<br>")+'</td><td><select data-plst="'+esc(k)+'">'+ST.map(function(t){ return '<option'+((p.st || ST[0]) === t ? ' selected' : '')+'>'+t+'</option>'; }).join("")+'</select>'+(tp.length ? '<div class="hint">أرسلتها: '+esc(tp.join("، "))+'</div>' : '<div class="hint">أُنشئت تلقائيًا من بيان المتأخرات</div>')+'<input type="text" data-plnt="'+esc(k)+'" value="'+esc(p.note || "")+'" placeholder="ملاحظاتك" style="margin-top:6px"><button type="button" class="btn ghost" data-plopen="'+esc(o.sid || "")+'" style="margin-top:6px">فتح نموذج الخطة</button></td></tr>';
+      return '<tr><td>'+esc(o.n || "")+'</td><td>'+esc(o.cls || "")+'</td><td>'+o.subs.map(function(x){ return esc(x.s || x.t || "")+(x.g ? ' ('+esc(x.g)+')' : '')+(x.rs ? ' — '+esc(x.rs) : ''); }).join("<br>")+'</td><td style="font-size:12px;min-width:170px">'+remSoc(o)+'</td><td><select data-plst="'+esc(k)+'">'+ST.map(function(t){ return '<option'+((p.st || ST[0]) === t ? ' selected' : '')+'>'+t+'</option>'; }).join("")+'</select>'+(tp.length ? '<div class="hint">أرسلتها: '+esc(tp.join("، "))+'</div>' : '<div class="hint">أُنشئت تلقائيًا من بيان المتأخرات</div>')+'<input type="text" data-plnt="'+esc(k)+'" value="'+esc(p.note || "")+'" placeholder="ملاحظاتك" style="margin-top:6px"><button type="button" class="btn ghost" data-plopen="'+esc(o.sid || "")+'" style="margin-top:6px">فتح نموذج الخطة</button></td></tr>';
     }).join("")+'</tbody>' : "";
   }
   document.addEventListener("change", function(e){ var t = e.target; if(t && t.dataset && t.dataset.plst !== undefined){ (PLANS[t.dataset.plst] = PLANS[t.dataset.plst] || {}).st = t.value; plSave(); remDraw(); audit("حالة خطة علاجية", t.value); } });
@@ -4687,7 +4704,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     if(isStaff && isCounselor) onColl("audit", function(sn){ AUD = sn.docs.map(function(d){ return d.data(); }).filter(function(x){ return x && x.t; }).sort(function(a,b){ return (b.t || 0) - (a.t || 0); }); audDraw(); });
     if(isStaff && isCounselor){ try{ DB.collection("visits").onSnapshot(function(sn){ var y = 0, n = 0; sn.docs.forEach(function(d){ var f = (d.data() || {}).fb || {}; Object.keys(f).forEach(function(k){ if(f[k]) y++; else n++; }); }); var el = $("#fbStat"); if(el){ el.hidden = false; el.textContent = "رأي الزوار: مفيدة " + arNum(y) + " · غير مفيدة " + arNum(n); } }, function(){}); }catch(e){} }
     if(isStaff && isCounselor){
-      onColl("ahwal", function(sn){ AHR = flat(sn); AHM = {}; sn.docs.forEach(function(d){ if(d.id === "_map") AHM = (d.data() || {}).m || {}; }); try{ ahBuild(); if($("#d-ahw") && !$("#d-ahw").hidden) ahDraw(); }catch(e){} nfCheck("ahw", AHR, function(){ return "استمارة أحوال طالبة جديدة"; }); });
+      onColl("ahwal", function(sn){ AHR = flat(sn); AHM = {}; sn.docs.forEach(function(d){ if(d.id === "_map") AHM = (d.data() || {}).m || {}; }); try{ ahBuild(); if($("#d-rem") && !$("#d-rem").hidden) remDraw(); if($("#d-ahw") && !$("#d-ahw").hidden) ahDraw(); }catch(e){} nfCheck("ahw", AHR, function(){ return "استمارة أحوال طالبة جديدة"; }); });
       onColl("ahwShare", function(sn){ AHSH = {}; sn.docs.forEach(function(d){ AHSH[d.id] = d.data(); }); try{ if($("#d-ahw") && !$("#d-ahw").hidden && ahSub === "share") ahDraw(); }catch(e){} });
     }
     if(isStaff && isCounselor) onDoc("lists/plans", function(sn){ PLANS = sn.exists ? (sn.data().p || {}) : {}; try{ remDraw(); }catch(e){} });
