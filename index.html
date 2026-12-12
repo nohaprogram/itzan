@@ -1095,7 +1095,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "12/12/2026 - 01:30 م بتوقيت السعودية";
+  var LASTUP = "12/12/2026 - 02:00 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -4976,7 +4976,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   }
   function hstDraw(){
     $("#hStats").innerHTML = (HSTTOT > 0 ? '<div class="hst tot"'+pst(5)+'><div class="ico">'+icoSvg("star")+'</div><b>'+arNum(HSTTOT)+'</b><strong>البرامج والفعاليات</strong></div>' : '')+HST.map(function(x,i){
-      var det = x.s || (x.auto && x.auto.length && String(x.l).indexOf("استضاف") < 0 ? x.auto.join(" · ") : "");
+      var det = x.s || (x.auto && x.auto.length && String(x.l).indexOf("استضاف") < 0 ? x.auto.filter(function(v, j, r){ return r.indexOf(v) === j; }).join(" · ") : "");
       return '<div class="hst"'+pst(i)+'><div class="ico">'+icoSvg(x.ic)+'</div><b>'+arNum(+x.n || 0)+'</b><strong>'+esc(x.l)+'</strong>'+(det?'<small>'+esc(det)+'</small>':'')+'</div>'; }).join("");
     try{
       var svI = [], svT = 0;
