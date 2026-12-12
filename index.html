@@ -392,12 +392,12 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   </div>
 
   <div class="sec-h"><div><div class="eyebrow">منجزات هذا العام ١٤٤٨ هـ</div><h2>مؤشرات الأداء</h2></div></div>
-  <div class="hstats" id="hStats"></div>
-  <div class="hstats reach" id="hReach" hidden></div>
   <div id="hSvcWrap" hidden>
     <div class="sec-h"><div><div class="eyebrow">مجموع ما قُدّم هذا العام</div><h2>خدمات توجيه الطالبات</h2></div></div>
     <div class="hstats" id="hSvc"></div>
   </div>
+  <div class="hstats" id="hStats"></div>
+  <div class="hstats reach" id="hReach" hidden></div>
   <div id="thxWrap" hidden>
     <div class="sec-h"><div><div class="eyebrow">من القلب</div><h2>جدار الشكر والتقدير</h2></div></div>
     <div class="thxg" id="thxList"></div>
@@ -1095,7 +1095,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "12/12/2026 - 02:00 م بتوقيت السعودية";
+  var LASTUP = "12/12/2026 - 02:15 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
