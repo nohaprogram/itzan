@@ -392,12 +392,12 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   </div>
 
   <div class="sec-h"><div><div class="eyebrow">منجزات هذا العام ١٤٤٨ هـ</div><h2>مؤشرات الأداء</h2></div></div>
-  <div id="hSvcWrap" hidden>
-    <div class="sec-h"><div><div class="eyebrow">مجموع ما قُدّم هذا العام</div><h2>خدمات توجيه الطالبات</h2></div></div>
-    <div class="hstats" id="hSvc"></div>
-  </div>
   <div class="hstats" id="hStats"></div>
   <div class="hstats reach" id="hReach" hidden></div>
+  <div id="hSvcWrap" hidden>
+    <div class="sec-h"><div><h2>خدمات توجيه الطالبات</h2></div></div>
+    <div class="hstats" id="hSvc"></div>
+  </div>
   <div id="thxWrap" hidden>
     <div class="sec-h"><div><div class="eyebrow">من القلب</div><h2>جدار الشكر والتقدير</h2></div></div>
     <div class="thxg" id="thxList"></div>
@@ -1095,7 +1095,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "12/12/2026 - 02:15 م بتوقيت السعودية";
+  var LASTUP = "12/12/2026 - 02:45 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -4974,6 +4974,25 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       x.n = (+x.m || 0) + cnt; x.auto = names; if(+x.ov > 0) x.n = +x.ov;
     });
   }
+  var hSvcDone = -1, hSvcTm = null;
+  function hSvcRun(to){
+    var el = $("#hSvcN"); if(!el) return;
+    function go(){
+      if(hSvcDone === to) return; hSvcDone = to;
+      var t0 = null, d = 1600;
+      function step(t){
+        if(t0 === null) t0 = t;
+        var p = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - p, 3), n = $("#hSvcN");
+        if(!n) return; n.textContent = arNum(Math.round(to * e));
+        if(p < 1) requestAnimationFrame(step); else n.textContent = arNum(to);
+      }
+      requestAnimationFrame(step);
+    }
+    if("IntersectionObserver" in window){
+      var io = new IntersectionObserver(function(en){ if(en[0].isIntersecting){ io.disconnect(); go(); } }, {threshold:.4});
+      io.observe(el);
+    } else go();
+  }
   function hstDraw(){
     $("#hStats").innerHTML = (HSTTOT > 0 ? '<div class="hst tot"'+pst(5)+'><div class="ico">'+icoSvg("star")+'</div><b>'+arNum(HSTTOT)+'</b><strong>البرامج والفعاليات</strong></div>' : '')+HST.map(function(x,i){
       var det = x.s || (x.auto && x.auto.length && String(x.l).indexOf("استضاف") < 0 ? x.auto.filter(function(v, j, r){ return r.indexOf(v) === j; }).join(" · ") : "");
@@ -4983,7 +5002,9 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       if(HSTTOT > 0){ svI.push({l:"البرامج والفعاليات", n:HSTTOT, ic:"star"}); svT += HSTTOT; }
       HST.forEach(function(x){ var n = +x.n || 0; if(n > 0){ svI.push({l:x.l, n:n, ic:x.ic}); svT += n; } });
       $("#hSvcWrap").hidden = !svT;
-      $("#hSvc").innerHTML = svT ? '<div class="hst tot"'+pst(5)+'><div class="ico">'+icoSvg("star")+'</div><b>'+arNum(svT)+'</b><strong>إجمالي الخدمات</strong><small>'+esc(svI.map(function(x){ return x.l+" "+arNum(x.n); }).join(" + "))+'</small></div>'+svI.map(function(x,i){ return '<div class="hst"'+pst(i)+'><div class="ico">'+icoSvg(x.ic)+'</div><b>'+arNum(x.n)+'</b><strong>'+esc(x.l)+'</strong></div>'; }).join("") : "";
+      var same = (svT === hSvcDone);
+      $("#hSvc").innerHTML = svT ? '<div class="hst tot"'+pst(5)+'><div class="ico">'+icoSvg("star")+'</div><b id="hSvcN" data-to="'+svT+'">'+arNum(same ? svT : 0)+'</b><strong>إجمالي الخدمات</strong><small>مجموع ما قُدّم هذا العام</small></div>'+svI.map(function(x,i){ return '<div class="hst"'+pst(i)+'><div class="ico">'+icoSvg(x.ic)+'</div><b>'+arNum(x.n)+'</b><strong>'+esc(x.l)+'</strong></div>'; }).join("") : "";
+      if(svT && !same) hSvcRun(svT);
     }catch(e){}
     if ($("#hProgs")) $("#hProgs").innerHTML = HPROGS.map(function(x,i){ return '<div class="hst"'+pst(i+2)+'><b>'+arNum(x.n)+'</b><strong>'+esc(x.p)+'</strong></div>'; }).join("");
     if(isStaff) $("#hsRows").innerHTML = HST.map(function(x,i){ return '<div class="hsrow"><input type="number" min="0" data-hn="'+i+'" value="'+(+x.m||0)+'" aria-label="عدد يدوي إضافي" title="عدد يدوي يُضاف إلى المحسوب من الشواهد"><input type="number" min="0" data-ho="'+i+'" value="'+(+x.ov||"")+'" aria-label="إجمالي ثابت" title="الإجمالي الثابت (اتركيه فارغًا ليُحسب من الشواهد)" placeholder="إجمالي ثابت"><input type="text" data-hl="'+i+'" value="'+esc(x.l)+'" aria-label="العنوان" placeholder="العنوان"><input type="text" data-hs="'+i+'" value="'+esc(x.s||"")+'" aria-label="التفاصيل" placeholder="التفاصيل (إن تُرك فارغًا تُكتب أسماء الشواهد تلقائيًا)"><select data-hi="'+i+'" aria-label="الأيقونة">'+Object.keys(ICONS).map(function(k){ return '<option value="'+k+'"'+(x.ic===k?' selected':'')+'>'+ICONS[k][0]+'</option>'; }).join("")+'</select><button class="x" type="button" data-hd="'+i+'">حذف</button></div>'; }).join("");
