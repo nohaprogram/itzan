@@ -1104,6 +1104,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   var baseDocTitle = window.itzanTitle = window.itzanTitle || document.title;
   function route(){
     var h = (location.hash || "#home").slice(1);
+    var scM = /^scales\/(\d+)$/.exec(h); window.scLock = scM ? +scM[1] : null; if(scM) h = "scales";
     if(views.indexOf(h) < 0) h = "home";
     if(!isStaff && ["lists","tforms","staff"].indexOf(h) >= 0) h = "home";
     if(isStaff && !isCounselor && h === "staff") h = "tforms";
@@ -1534,6 +1535,9 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var pk = $("#scPick"), pcur = pk.value;
     pk.innerHTML = scales.map(function(s){ return '<option value="'+s.id+'">'+esc(s.title)+'</option>'; }).join("");
     if(pcur) pk.value = pcur;
+    var lk = window.scLock, has = lk && scales.some(function(s){ return s.id === lk; });
+    if(has) pk.value = String(lk);
+    pk.closest("label").hidden = !!has;
     scItemsDraw(); scTableDraw();
   }
   $("#scPick").addEventListener("change", function(){ $("#scResult").innerHTML = ""; scItemsDraw(); });
