@@ -1091,7 +1091,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "12/12/2026 - 03:20 م بتوقيت السعودية";
+  var LASTUP = "12/12/2026 - 03:30 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -4993,7 +4993,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var svT = (HSTTOT > 0 ? HSTTOT : 0); HST.forEach(function(x){ svT += (+x.n || 0); });
     var same = (svT === hSvcDone);
     $("#hStats").innerHTML = (svT > 0 ? '<div class="hst tot"'+pst(5)+'><div class="ico">'+icoSvg("star")+'</div><b id="hSvcN" data-to="'+svT+'">'+arNum(same ? svT : 0)+'</b><strong>إجمالي خدمات توجيه الطالبات في المرحلة الثانوية</strong></div>' : '')+(HSTTOT > 0 ? '<div class="hst"'+pst(2)+'><div class="ico">'+icoSvg("star")+'</div><b>'+arNum(HSTTOT)+'</b><strong>البرامج والفعاليات</strong></div>' : '')+HST.map(function(x,i){
-      var det = x.s || (x.auto && x.auto.length && String(x.l).indexOf("استضاف") < 0 ? x.auto.filter(function(v, j, r){ return r.indexOf(v) === j; }).join(" · ") : "");
+      var det = String(x.s || "").split(/\s*·\s*/).filter(function(v){ return v && v.indexOf("جسور التواصل") < 0; }).join(" · ");
       return '<div class="hst"'+pst(i)+'><div class="ico">'+icoSvg(x.ic)+'</div><b>'+arNum(+x.n || 0)+'</b><strong>'+esc(x.l)+'</strong>'+(det?'<small>'+esc(det)+'</small>':'')+'</div>'; }).join("");
     if(svT > 0 && !same) hSvcRun(svT);
     if ($("#hProgs")) $("#hProgs").innerHTML = HPROGS.map(function(x,i){ return '<div class="hst"'+pst(i+2)+'><b>'+arNum(x.n)+'</b><strong>'+esc(x.p)+'</strong></div>'; }).join("");
