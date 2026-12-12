@@ -375,7 +375,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       <a href="#games">ألعاب وأفكار</a>
       <a href="#staff" data-staff hidden>لوحة موجهة الطالبات</a>
     </nav>
-    <a class="schoolLogo" href="#home" aria-label="مدارس الذكر"><span>مدارس الذكر</span><img src="/logo.png" alt="شعار مدارس الذكر"></a>
+    <a class="schoolLogo" href="#home" aria-label="مدارس الذكر"><span style="line-height:1.35;text-align:end">مدارس الذكر الأهلية<br><small style="font-weight:500;font-size:12px">المرحلة الثانوية</small></span><img src="/logo.png" alt="شعار مدارس الذكر"></a>
   </div>
 </header>
 
@@ -1091,7 +1091,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "12/12/2026 - 04:25 م بتوقيت السعودية";
+  var LASTUP = "12/12/2026 - 04:35 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
