@@ -302,7 +302,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 .hst b{display:block;font-size:38px;font-weight:800;font-family:var(--f-display);line-height:1.3;color:var(--k)}
 .hst strong{display:block;font-size:15px;font-weight:500;color:#0a3f3c;line-height:1.6}
 .hst small{display:block;color:#145a55;font-size:12.5px;line-height:1.7;margin-top:6px}
-#hStats .hst,#hReach .hst,#hProgs .hst,#hSvc .hst{--f:#93CCBE!important;--k:#363052!important;box-shadow:0 6px 16px rgba(90,42,58,.14)}#hStats .hst strong,#hReach .hst strong,#hProgs .hst strong,#hSvc .hst strong{color:#12261A}#hStats .hst small,#hReach .hst small,#hProgs .hst small{color:#4a4163}
+#hStats .hst,#hReach .hst,#hProgs .hst{--f:#93CCBE!important;--k:#363052!important;box-shadow:0 6px 16px rgba(90,42,58,.14)}#hStats .hst strong,#hReach .hst strong,#hProgs .hst strong{color:#12261A}#hStats .hst small,#hReach .hst small,#hProgs .hst small{color:#4a4163}
 .hstats.reach{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .pl-st{font:inherit}.pl-done{background:#e3f1e6}.pl-no{background:#fbe9e7}.pl-post{background:#fff4d6}
 .hstats.prg{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-top:0}
@@ -394,10 +394,6 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   <div class="sec-h"><div><div class="eyebrow">منجزات هذا العام ١٤٤٨ هـ</div><h2>مؤشرات الأداء</h2></div></div>
   <div class="hstats" id="hStats"></div>
   <div class="hstats reach" id="hReach" hidden></div>
-  <div id="hSvcWrap" hidden>
-    <div class="sec-h"><div><h2>خدمات توجيه الطالبات</h2></div></div>
-    <div class="hstats" id="hSvc"></div>
-  </div>
   <div id="thxWrap" hidden>
     <div class="sec-h"><div><div class="eyebrow">من القلب</div><h2>جدار الشكر والتقدير</h2></div></div>
     <div class="thxg" id="thxList"></div>
@@ -1095,7 +1091,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "12/12/2026 - 02:45 م بتوقيت السعودية";
+  var LASTUP = "12/12/2026 - 03:10 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -4994,18 +4990,12 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     } else go();
   }
   function hstDraw(){
-    $("#hStats").innerHTML = (HSTTOT > 0 ? '<div class="hst tot"'+pst(5)+'><div class="ico">'+icoSvg("star")+'</div><b>'+arNum(HSTTOT)+'</b><strong>البرامج والفعاليات</strong></div>' : '')+HST.map(function(x,i){
+    var svT = (HSTTOT > 0 ? HSTTOT : 0); HST.forEach(function(x){ svT += (+x.n || 0); });
+    var same = (svT === hSvcDone);
+    $("#hStats").innerHTML = (svT > 0 ? '<div class="hst tot"'+pst(5)+'><div class="ico">'+icoSvg("star")+'</div><b id="hSvcN" data-to="'+svT+'">'+arNum(same ? svT : 0)+'</b><strong>إجمالي خدمات التوجيه الطلابي</strong></div>' : '')+(HSTTOT > 0 ? '<div class="hst"'+pst(2)+'><div class="ico">'+icoSvg("star")+'</div><b>'+arNum(HSTTOT)+'</b><strong>البرامج والفعاليات</strong></div>' : '')+HST.map(function(x,i){
       var det = x.s || (x.auto && x.auto.length && String(x.l).indexOf("استضاف") < 0 ? x.auto.filter(function(v, j, r){ return r.indexOf(v) === j; }).join(" · ") : "");
       return '<div class="hst"'+pst(i)+'><div class="ico">'+icoSvg(x.ic)+'</div><b>'+arNum(+x.n || 0)+'</b><strong>'+esc(x.l)+'</strong>'+(det?'<small>'+esc(det)+'</small>':'')+'</div>'; }).join("");
-    try{
-      var svI = [], svT = 0;
-      if(HSTTOT > 0){ svI.push({l:"البرامج والفعاليات", n:HSTTOT, ic:"star"}); svT += HSTTOT; }
-      HST.forEach(function(x){ var n = +x.n || 0; if(n > 0){ svI.push({l:x.l, n:n, ic:x.ic}); svT += n; } });
-      $("#hSvcWrap").hidden = !svT;
-      var same = (svT === hSvcDone);
-      $("#hSvc").innerHTML = svT ? '<div class="hst tot"'+pst(5)+'><div class="ico">'+icoSvg("star")+'</div><b id="hSvcN" data-to="'+svT+'">'+arNum(same ? svT : 0)+'</b><strong>إجمالي الخدمات</strong><small>مجموع ما قُدّم هذا العام</small></div>'+svI.map(function(x,i){ return '<div class="hst"'+pst(i)+'><div class="ico">'+icoSvg(x.ic)+'</div><b>'+arNum(x.n)+'</b><strong>'+esc(x.l)+'</strong></div>'; }).join("") : "";
-      if(svT && !same) hSvcRun(svT);
-    }catch(e){}
+    if(svT > 0 && !same) hSvcRun(svT);
     if ($("#hProgs")) $("#hProgs").innerHTML = HPROGS.map(function(x,i){ return '<div class="hst"'+pst(i+2)+'><b>'+arNum(x.n)+'</b><strong>'+esc(x.p)+'</strong></div>'; }).join("");
     if(isStaff) $("#hsRows").innerHTML = HST.map(function(x,i){ return '<div class="hsrow"><input type="number" min="0" data-hn="'+i+'" value="'+(+x.m||0)+'" aria-label="عدد يدوي إضافي" title="عدد يدوي يُضاف إلى المحسوب من الشواهد"><input type="number" min="0" data-ho="'+i+'" value="'+(+x.ov||"")+'" aria-label="إجمالي ثابت" title="الإجمالي الثابت (اتركيه فارغًا ليُحسب من الشواهد)" placeholder="إجمالي ثابت"><input type="text" data-hl="'+i+'" value="'+esc(x.l)+'" aria-label="العنوان" placeholder="العنوان"><input type="text" data-hs="'+i+'" value="'+esc(x.s||"")+'" aria-label="التفاصيل" placeholder="التفاصيل (إن تُرك فارغًا تُكتب أسماء الشواهد تلقائيًا)"><select data-hi="'+i+'" aria-label="الأيقونة">'+Object.keys(ICONS).map(function(k){ return '<option value="'+k+'"'+(x.ic===k?' selected':'')+'>'+ICONS[k][0]+'</option>'; }).join("")+'</select><button class="x" type="button" data-hd="'+i+'">حذف</button></div>'; }).join("");
   }
