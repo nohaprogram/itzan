@@ -47,6 +47,14 @@
     {
       "source": "/l2/",
       "destination": "/lughati2.html"
+    },
+    {
+      "source": "/m/:s",
+      "destination": "/m.html"
+    },
+    {
+      "source": "/m/:s/",
+      "destination": "/m.html"
     }
   ],
   "headers": [

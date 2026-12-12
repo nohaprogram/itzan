@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>المقاييس النفسية — توجيه الطالبات</title>
+<link rel="icon" href="/thikr-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&family=Baloo+Bhaijaan+2:wght@600;700&display=swap">
+<style>
+:root{--bg:#FBFEFD;--surface:#FFFFFF;--fg:#363052;--muted:#675F82;--line:#E3EDEA;--brand:#801850;--soft:#E4F3EF;--accent-soft:#F8E6EF;
+  --f-display:'Baloo Bhaijaan 2','Tajawal',system-ui,sans-serif;--f-body:'Tajawal',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.7;padding:0 16px 40px}
+h1,h2,h3{font-family:var(--f-display);line-height:1.4;margin:0}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #C9605A;outline-offset:2px}
+.wrap{max-width:680px;margin-inline:auto}
+.head{text-align:center;padding:26px 0 18px}
+.head .logo{display:block;width:130px;height:auto;margin:0 auto 8px}
+.head small{display:block;color:var(--muted);font-size:14px}
+.head h1{font-size:26px;color:var(--brand);margin:4px 0 8px}
+.head p{color:var(--muted);font-size:15px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 2px 14px rgba(122,102,184,.06)}
+.form{display:grid;gap:4px}
+.row{display:grid;grid-template-columns:2fr 1.3fr 1fr;gap:10px;margin-bottom:6px}
+label{font-weight:500;font-size:14px;display:grid;gap:4px}
+input[type=text],input[type=number],select{width:100%;border:1px solid var(--line);border-radius:14px;padding:9px 12px;background:var(--bg)}
+.radios{display:flex;gap:8px;flex-wrap:wrap}
+.radios label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:5px 16px;font-weight:400;cursor:pointer;background:var(--bg);font-size:15px}
+.radios label:has(input:checked){background:var(--soft);border-color:var(--brand);color:var(--brand);font-weight:500}
+.btn{border:0;border-radius:999px;padding:10px 22px;background:var(--brand);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--soft);color:var(--brand)}
+.btn.small{padding:7px 16px;font-size:14px}
+.btn:disabled{opacity:.6;cursor:wait}
+.hint{color:var(--muted);font-size:14px}
+.plprog{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin:6px 0 14px}
+.plprog i{display:block;height:100%;background:var(--brand);transition:width .3s}
+.plq{padding:12px 0;border-bottom:1px solid var(--line)}
+.plq:last-child{border-bottom:0}
+.plt{font-size:15.5px;margin-bottom:8px;display:flex;gap:8px;align-items:flex-start}
+.pln{flex:none;min-width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--brand);display:grid;place-items:center;font-size:13px;font-weight:700}
+.plOther{margin-top:8px;max-width:280px}
+.plnav{display:flex;gap:10px;justify-content:space-between;margin-top:16px}
+.toast{position:fixed;inset-inline:16px;bottom:20px;margin-inline:auto;max-width:420px;background:var(--fg);color:#fff;border-radius:16px;padding:10px 16px;text-align:center;opacity:0;transform:translateY(20px);transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.off{background:var(--accent-soft);border-radius:16px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+@media (max-width:560px){.row{grid-template-columns:1fr 1fr}.row label:first-child{grid-column:1/-1}}
+.note{background:var(--soft);border-radius:18px;padding:14px 16px;margin-top:14px;line-height:1.9}
+.note.warn{background:var(--accent-soft)}
+.sitem{padding:10px 0;border-bottom:1px solid var(--line)}
+.sitem:last-child{border-bottom:0}
+.center{text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <img src="/thikr-logo.png" alt="شعار مدارس الذكر الأهلية" class="logo">
+    <small>مدارس الذكر الأهلية · المرحلة الثانوية · توجيه الطالبات</small>
+    <h1 id="title">المقاييس النفسية</h1>
+    <p>اختبار ذاتي قصير تعبّئينه بنفسك لتفهمي حالتك. تظهر لك النتيجة فورًا وتصل إلى موجهة الطالبات لتتابعها معك. نتيجة المقياس ليست تشخيصًا.</p>
+  </header>
+  <div id="offNote" class="off" hidden>المقياس غير متصل بقاعدة البيانات الآن، فلن تصل النتيجة إلى موجهة الطالبات. أبلغي الموجهة.</div>
+  <div class="card" id="box">
+    <form class="form" id="f">
+      <label for="nm">اسم الطالبة<input type="text" id="nm" required placeholder="اكتبي اسمك الثلاثي" autocomplete="off"></label>
+      <p id="desc" class="hint" style="margin-top:8px"></p>
+      <div id="items"></div>
+      <button class="btn" type="submit" id="go" style="margin-top:12px">عرض النتيجة</button>
+    </form>
+    <div id="res" aria-live="polite"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/config.js"></script>
+<script src="/backend.js"></script>
+<script>
+(function(){
+  "use strict";
+  function $(q){ return document.querySelector(q); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function arNum(n){ return String(n).replace(/\d/g, function(d){ return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
+  function nid(){ return Date.now()*1000 + Math.floor(Math.random()*1000); }
+  var tt; function toast(m){ var t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(function(){ t.classList.remove("show"); }, 3500); }
+  var fmtShort = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {day:"numeric", month:"long"});
+  var SC_OPTS = ["أبدًا","أحيانًا","غالبًا","دائمًا"];
+  /* المقاييس الافتراضية (نفس الموقع)، وتُستبدل بما حفظته الموجهة في لوحتها */
+  var SCALES = [
+    {id:1, title:"مقياس التوتر الدراسي", neg:true, desc:"خلال الأسبوعين الماضيين، كم مرة حدث كل مما يلي؟", items:[
+      "أشعر بالقلق قبل الاختبارات.","أجد صعوبة في التركيز أثناء المذاكرة.","أشعر بأن الواجبات أكثر مما أستطيع إنجازه.",
+      "أنام أقل من المعتاد بسبب التفكير في الدراسة.","أشعر بالضيق عندما أقارن نفسي بزميلاتي.","أتجنب المذاكرة لأنها تشعرني بالضغط.",
+      "أشعر بالإرهاق قبل الذهاب إلى المدرسة.","أخاف من أن تتضايق أسرتي من درجاتي."]},
+    {id:2, title:"مقياس الدافعية للتحصيل", neg:false, desc:"اختاري ما ينطبق عليكِ عادةً.", items:[
+      "أضع لنفسي أهدافًا دراسية واضحة.","أبذل جهدًا حتى في المواد التي لا أحبها.","أستمر في المحاولة عندما أواجه صعوبة.",
+      "أشعر بالرضا عندما أنجز واجباتي.","أطلب المساعدة عندما لا أفهم درسًا.","أرى أن دراستي تقودني إلى مستقبل أريده."]},
+    {id:3, title:"مقياس الانتماء للمدرسة", neg:false, desc:"اختاري ما ينطبق عليكِ عادةً.", items:[
+      "أشعر بأنني مرحّب بي في المدرسة.","لدي صديقة أو أكثر أرتاح معهن.","أشعر بالأمان داخل المدرسة.",
+      "أستطيع التحدث مع معلمة أو موجهة الطالبات أثق بها.","أحب المشاركة في أنشطة المدرسة.","أفتخر بكوني طالبة في هذه المدرسة."]}
+  ];
+  var sid = +((location.pathname.split("/")[2] || "").replace(/[^0-9]/g, "") || new URLSearchParams(location.search).get("s") || 0);
+  var cur = null;
+
+  var DB = null, myId = null, ready = (async function(){
+    try{ var u = await claude.use("user"); DB = await claude.use("db"); if(u) myId = await u.id(); }catch(e){ DB = null; }
+    if(DB){ try{ var c = await DB.doc("config/scales").get(); if(c.exists && c.data().list && c.data().list.length) SCALES = c.data().list; }catch(e){} }
+    if(!DB || !myId) $("#offNote").hidden = false;
+  })();
+  async function save(rec){
+    await ready;
+    if(!DB || !myId) throw new Error("offline");
+    var ref = DB.doc("scaleResults/" + myId), d = await ref.get();
+    var items = (d.exists && d.data() && d.data().items) ? d.data().items.slice() : [];
+    items.push(rec);
+    await ref.set({items:items});
+  }
+  function draw(){
+    cur = SCALES.filter(function(s){ return +s.id === sid; })[0];
+    if(!cur){ $("#f").hidden = true; $("#res").innerHTML = '<p class="center">الرابط غير صحيح. تأكدي من الرابط الذي أرسلته موجهة الطالبات.</p>'; return; }
+    $("#title").textContent = cur.title; document.title = cur.title + " — توجيه الطالبات";
+    $("#desc").textContent = cur.desc || "";
+    $("#items").innerHTML = cur.items.map(function(t, i){
+      return '<div class="sitem"><div class="plt"><span class="pln">'+arNum(i + 1)+'</span>'+esc(t)+'</div><div class="radios">'+
+        SC_OPTS.map(function(o, v){ return '<label><input type="radio" name="sc'+i+'" value="'+v+'">'+o+'</label>'; }).join("")+'</div></div>';
+    }).join("");
+  }
+  ready.then(draw);
+  $("#f").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = $("#nm").value.trim();
+    if(!name){ toast("اكتبي اسمك"); return; }
+    var score = 0;
+    for(var i = 0; i < cur.items.length; i++){
+      var c = $('input[name="sc'+i+'"]:checked');
+      if(!c){ toast("أجيبي عن جميع العبارات"); var el = $('input[name="sc'+i+'"]'); if(el) el.closest(".sitem").scrollIntoView({block:"center"}); return; }
+      score += +c.value;
+    }
+    var max = cur.items.length * 3, pct = score / max;
+    var lv = pct <= 1/3 ? "منخفض" : pct <= 2/3 ? "متوسط" : "مرتفع";
+    var flag = cur.neg ? lv === "مرتفع" : lv === "منخفض";
+    var msg = flag ? "تشير الإجابات إلى أن هذا الجانب يحتاج انتباهًا. ننصح بالحديث مع موجهة الطالبات لمتابعته معًا."
+                   : "تشير الإجابات إلى مستوى مطمئن في هذا الجانب. يمكنك الحديث مع موجهة الطالبات متى أحببتِ.";
+    var rr = {id:nid(), n:name, t:cur.title, sc:score, mx:max, lv:lv, fl:flag, d:fmtShort.format(new Date())};
+    var btn = $("#go"); btn.disabled = true; btn.textContent = "جارٍ الإرسال…";
+    save(rr).then(function(){
+      $("#f").hidden = true;
+      $("#res").innerHTML = '<div class="note'+(flag ? ' warn' : '')+'"><strong>'+esc(cur.title)+'</strong><br>الدرجة: '+arNum(score)+' من '+arNum(max)+' · المستوى: '+lv+
+        '<br>'+esc(msg)+'<br><small>هذه النتيجة لا تُعد تشخيصًا، ووصلت إلى موجهة الطالبات.</small></div>'+
+        '<div class="center" style="margin-top:14px"><button class="btn ghost small" type="button" id="again">تعبئة المقياس لطالبة أخرى</button></div>';
+      $("#again").addEventListener("click", function(){ $("#res").innerHTML = ""; $("#nm").value = ""; draw(); $("#f").hidden = false; window.scrollTo(0, 0); });
+      window.scrollTo(0, 0);
+    }, function(){ toast("تعذّر الإرسال. تأكدي من اتصال الإنترنت ثم حاولي مرة أخرى."); })
+    .then(function(){ btn.disabled = false; btn.textContent = "عرض النتيجة"; });
+  });
+})();
+</script>
+</body>
+</html>
