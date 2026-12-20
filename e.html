@@ -116,11 +116,15 @@ label.block{display:grid;gap:6px;font-weight:500;font-size:15px;margin-top:10px}
   function draw(){
     var h = '', gr = Object.keys(EV.GR).map(function(g){ return [EV.GR[g], g]; });
     h += '<div class="card"><h2>بياناتك</h2>'+(Qs.noG ? '' : '<div class="q" id="q_g"><div class="qt">'+esc(Qs.gT || "الصف")+'</div>'+radios("g", gr)+'</div>');
+    if(Qs.ex) Qs.ex.forEach(function(x){
+      if(x.num) h += '<div class="q" id="q_x'+x.k+'"><label class="block" for="x_'+x.k+'" style="margin:0">'+esc(x.t)+'<input type="number" inputmode="numeric" min="2" max="30" id="x_'+x.k+'"'+(x.ph ? ' placeholder="'+esc(x.ph)+'"' : '')+' style="width:100%;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;margin-top:6px"></label></div>';
+      else h += '<div class="q" id="q_x'+x.k+'"><div class="qt">'+esc(x.t)+'</div>'+radios("x_"+x.k, x.o.map(function(o){ return [o, o]; }))+'</div>';
+    });
     if(Qs.pt) h += '<div class="q" id="q_pt"><div class="qt">'+esc(Qs.pt.t)+'</div>'+radios("pt", Qs.pt.o.map(function(o){ return [o, o]; }))+'</div>';
     if(Qs.txt && Qs.txt.f) Qs.txt.f.forEach(function(f, k){ h += '<div class="q" id="q_cw'+k+'"><label class="block" for="q_c'+k+'" style="margin:0">'+esc(f.t)+'<input type="text" id="q_c'+k+'" maxlength="80"'+(f.ph ? ' placeholder="'+esc(f.ph)+'"' : '')+' style="width:100%;border:1px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--bg)"></label></div>'; });
     else if(Qs.txt) h += '<div class="q" id="q_cw"><label class="block" for="q_c" style="margin:0">'+esc(Qs.txt.t)+(Qs.txt.opt ? ' <span class="hint">(اختياري)</span>' : '')+'<input type="text" id="q_c" maxlength="120"'+(Qs.txt.ph ? ' placeholder="'+esc(Qs.txt.ph)+'"' : '')+' style="width:100%;border:1px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--bg)"></label></div>';
     h += '</div>';
-    var opts = EV.SCALE.map(function(t, i){ return [t, i + 1]; }).reverse();
+    var opts = (Qs.scale || EV.SCALE).map(function(t, i){ return [t, i + 1]; }).reverse();
     Qs.sections.forEach(function(s){
       h += '<div class="card"><h2>'+esc(s.t)+'</h2>';
       s.items.forEach(function(t, i){
@@ -129,7 +133,7 @@ label.block{display:grid;gap:6px;font-weight:500;font-size:15px;margin-top:10px}
       });
       h += '</div>';
     });
-    h += '<div class="card"><h2>'+esc(Qs.rate)+'</h2><div class="q" id="q_r" style="border:0"><div class="stars" id="stars" role="radiogroup" aria-label="'+esc(Qs.rate)+'">'+
+    if(!Qs.noRate) h += '<div class="card"><h2>'+esc(Qs.rate)+'</h2><div class="q" id="q_r" style="border:0"><div class="stars" id="stars" role="radiogroup" aria-label="'+esc(Qs.rate)+'">'+
       [5,4,3,2,1].map(function(n){ return '<button type="button" data-r="'+n+'" aria-label="'+arNum(n)+' من ٥">★</button>'; }).join("")+
       '</div><p class="hint" id="rateT" style="text-align:center;margin-top:4px">اضغطي على النجوم</p></div></div>';
     h += '<div class="card"><h2>رأيك بكلماتك <span class="hint">(اختياري)</span></h2>'+
@@ -153,11 +157,15 @@ label.block{display:grid;gap:6px;font-weight:500;font-size:15px;margin-top:10px}
     if(Qs.txt && Qs.txt.f) Qs.txt.f.forEach(function(_, k){ var el = $("#q_c" + k); if(!(el && el.value.trim())) miss.push("q_cw" + k); });
     else if(Qs.txt && !Qs.txt.opt && !($("#q_c") && $("#q_c").value.trim())) miss.push("q_cw");
     Qs.items.forEach(function(it){ var v = val("a" + it.no); if(!v) miss.push("q" + it.no); a += v || "0"; });
-    if(!rating) miss.push("q_r");
+    if(!rating && !Qs.noRate) miss.push("q_r");
+    var xv = {};
+    if(Qs.ex) Qs.ex.forEach(function(x){ var v = x.num ? ($("#x_" + x.k).value || "").trim() : val("x_" + x.k); if(x.num && !(+v >= 2 && +v <= 30)) v = ""; if(!v) miss.push("q_x" + x.k); else xv[x.k] = x.num ? +v : v; });
     document.querySelectorAll(".q.miss").forEach(function(x){ x.classList.remove("miss"); });
-    if(miss.length){ miss.forEach(function(id){ var el = document.getElementById(id); if(el) el.classList.add("miss"); }); toast(/^q_cw/.test(miss[0]) ? "اكتبي " + (Qs.txt.f ? Qs.txt.f[+miss[0].slice(4) || 0].t : Qs.txt.t) + " أولًا" : "أجيبي عن جميع العبارات واختاري التقييم العام"); document.getElementById(miss[0]).scrollIntoView({block:"center", behavior:"smooth"}); return; }
+    miss.sort(function(a, b){ var x = document.getElementById(a), y = document.getElementById(b); return (x && y) ? (x.compareDocumentPosition(y) & 4 ? -1 : 1) : 0; });
+    if(miss.length){ miss.forEach(function(id){ var el = document.getElementById(id); if(el) el.classList.add("miss"); }); toast(/^q_cw/.test(miss[0]) ? "اكتبي " + (Qs.txt.f ? Qs.txt.f[+miss[0].slice(4) || 0].t : Qs.txt.t) + " أولًا" : (Qs.noRate ? "أجيبي عن جميع العبارات وبياناتك أعلاه" : "أجيبي عن جميع العبارات واختاري التقييم العام")); document.getElementById(miss[0]).scrollIntoView({block:"center", behavior:"smooth"}); return; }
     var rec = {id:nid(), k:"ev", s:item.s, ty:item.ty, g:g, a:a, r:rating, o:Qs.open.map(function(_, i){ return $("#o" + i).value.trim(); }), d:fmtShort.format(new Date()), ts:Date.now()};
     if(pt) rec.pt = pt;
+    if(Qs.ex) rec.x = xv;
     if(Qs.txt && Qs.txt.f){ rec.f = Qs.txt.f.map(function(_, k){ return $("#q_c" + k).value.trim(); }); rec.c = rec.f.join(" / "); }
     else if(Qs.txt && $("#q_c") && $("#q_c").value.trim()) rec.c = $("#q_c").value.trim();
     var btn = $("#send"); btn.disabled = true; btn.textContent = "جارٍ الإرسال…";

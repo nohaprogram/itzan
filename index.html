@@ -1091,7 +1091,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "12/12/2026 - 05:20 م بتوقيت السعودية";
+  var LASTUP = "20/12/2026 - 01:30 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -1957,13 +1957,14 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   function evRows(s){ return EVR.filter(function(r){ return (!s || r.s === s) && (!evGrade || r.g === evGrade); }); }
   function evMean(rows, idx){ var t = 0, n = 0; rows.forEach(function(r){ var v = +(r.a || "").charAt(idx); if(v){ t += v; n++; } }); return n ? t / n : 0; }
   function evAgree(rows, idxs){ var y = 0, n = 0; rows.forEach(function(r){ idxs.forEach(function(i){ var v = +(r.a || "").charAt(i); if(v){ n++; if(v >= 4) y++; } }); }); return n ? Math.round(y / n * 1000) / 10 : 0; }
+  function evTotal(r){ var t = 0, a = r.a || ""; for(var i = 0; i < a.length; i++) t += (+a.charAt(i) || 0); return t; }
   function evAllIdx(ty){ return EV.Q[ty].items.map(function(_, i){ return i; }); }
   function evStars(rows){ var r = rows.filter(function(x){ return x.r; }); return r.length ? Math.round(r.reduce(function(a, x){ return a + x.r; }, 0) / r.length * 10) / 10 : 0; }
   function evLvl(p){ return p >= 80 ? ["good","ممتاز"] : p >= 60 ? ["warn","جيد"] : ["bad","يحتاج تطوير"]; }
   function evName(s){ var x = EVL.filter(function(i){ return i.s === s; })[0]; return x ? x.n : s; }
   function evType(s){ var x = EVL.filter(function(i){ return i.s === s; })[0]; return x ? x.ty : (EVR.filter(function(r){ return r.s === s; })[0] || {}).ty || "prog"; }
   function evStarTxt(v){ return v ? arNum(v.toFixed(1)) + ' <span style="color:#E0A93B">★</span>' : '—'; }
-  var EVAUTO = {"tahyia":"c0", "dafiya":"s1"};
+  var EVAUTO = {"tahyia":"c0", "dafiya":"s1", "dafiyat-taallum":"s1"};
   function evPid(x){ return x.p !== undefined ? x.p : (EVAUTO[x.s] || ""); }
   function evProgOpts(sel){ return '<option value="">— بدون —</option>'+[["c","البرامج الأساسية"],["s","حسب احتياج المدرسة"]].map(function(g){ return '<optgroup label="'+g[1]+'">'+Object.keys(PIDS).filter(function(k){ return k[0] === g[0]; }).map(function(k){ return '<option value="'+k+'"'+(k === sel ? ' selected' : '')+'>'+esc(PIDS[k].t)+'</option>'; }).join("")+'</optgroup>'; }).join(""); }
   function evProgBox(pid){
@@ -2056,20 +2057,27 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var best = secs.slice().sort(function(a, b){ return b.p - a.p; });
     var byG = {}; Object.keys(EV.GR).forEach(function(g){ byG[g] = rows.filter(function(r){ return r.g === g; }).length; });
     h += '<div class="stats"><div class="stat"><b>'+arNum(n)+'</b><span>استجابة</span></div>'+
-      '<div class="stat"><b>'+evStarTxt(evStars(rows))+'</b><span>التقييم العام</span></div>'+
+      (Q.noRate ? '' : '<div class="stat"><b>'+evStarTxt(evStars(rows))+'</b><span>التقييم العام</span></div>')+
+      (Q.lv ? '<div class="stat"><b>'+arNum(Math.round(rows.reduce(function(a, r){ return a + evTotal(r); }, 0) / n))+'</b><span>متوسط الدرجة الكلية (من ٢٨٥)</span></div>' : '')+
       '<div class="stat"><b>'+arPct(all)+'</b><span>نسبة الموافقة · '+evLvl(all)[1]+'</span></div>'+
       '<div class="stat"><b>'+esc(best[0].t)+'</b><span>المحور الأعلى</span></div>'+
       '<div class="stat"><b>'+esc(best[best.length - 1].t)+'</b><span>المحور الأدنى</span></div></div>';
     h += '<div class="plinfo">'+(Q.noG ? '' : '<div class="card"><h4>توزيع الصفوف</h4>'+chDonut(Object.keys(EV.GR).map(function(g, i){ return {l:EV.GR[g], v:byG[g], c:CHC[i]}; }), n)+'</div>');
     var st = [0,0,0,0,0,0]; rows.forEach(function(r){ st[r.r || 0]++; });
-    h += '<div class="card"><h4>التقييم العام بالنجوم</h4>'+chCols([5,4,3,2,1].map(function(k){ return {l:arNum(k)+" ★", v:st[k], c:k >= 4 ? "#72957A" : k === 3 ? "#E0A93B" : "#C9605A", s:arPct(pct(st[k], n))}; }), 0)+'</div>';
+    if(!Q.noRate) h += '<div class="card"><h4>التقييم العام بالنجوم</h4>'+chCols([5,4,3,2,1].map(function(k){ return {l:arNum(k)+" ★", v:st[k], c:k >= 4 ? "#72957A" : k === 3 ? "#E0A93B" : "#C9605A", s:arPct(pct(st[k], n))}; }), 0)+'</div>';
     if(Q.pt){ h += '<div class="card"><h4>'+esc(Q.pt.t)+'</h4>'+chDonut(Q.pt.o.map(function(o, i){ return {l:o, v:rows.filter(function(r){ return r.pt === o; }).length, c:CHC[i]}; }), n)+'</div>'; }
+    if(Q.lv){ var lc = Q.lv.map(function(L){ return rows.filter(function(r){ var t = evTotal(r); return t >= L[0] && t <= L[1]; }).length; });
+      h += '<div class="card"><h4>مستوى الدافعية للتعلم (حسب الدرجة الكلية)</h4>'+chDonut(Q.lv.map(function(L, i){ return {l:L[2]+' ('+arNum(L[0])+'–'+arNum(L[1])+')', v:lc[i], c:({0:"#C9605A",1:"#E08A5A",2:"#E0A93B",3:"#72957A",4:"#3E8F63"})[i]}; }), n)+'<p class="hint" style="margin-top:6px">الدرجة من ٥٧ إلى ٢٨٥. يمكن الاستفادة من المقياس للتنبؤ بالتأخر الدراسي والرسوب والتسرب والانضباط المدرسي.</p></div>'; }
+    if(Q.ex) Q.ex.forEach(function(x, xi){
+      if(x.num){ var vs = rows.map(function(r){ return +((r.x || {})[x.k]) || 0; }).filter(Boolean); h += '<div class="card"><h4>'+esc(x.t)+'</h4><p style="font-size:22px;margin:6px 0"><b>'+(vs.length ? arNum((vs.reduce(function(a, b){ return a + b; }, 0) / vs.length).toFixed(1)) : '—')+'</b> <span class="hint">متوسط ('+arNum(vs.length)+' إجابة)</span></p></div>'; }
+      else h += '<div class="card"><h4>'+esc(x.t)+'</h4>'+chDonut(x.o.map(function(o, i){ return {l:o, v:rows.filter(function(r){ return (r.x || {})[x.k] === o; }).length, c:CHC[i % CHC.length]}; }), n)+'</div>';
+    });
     var sc = [0,0,0,0,0,0]; rows.forEach(function(r){ for(var i = 0; i < Q.items.length; i++){ sc[+(r.a || "").charAt(i) || 0]++; } });
-    h += '<div class="card"><h4>توزيع الإجابات على جميع العبارات</h4>'+chDonut([5,4,3,2,1].map(function(k){ return {l:EV.SCALE[k - 1], v:sc[k], c:({5:"#3E8F63",4:"#72957A",3:"#E0A93B",2:"#E08A5A",1:"#C9605A"})[k]}; }))+'</div>';
+    h += '<div class="card"><h4>توزيع الإجابات على جميع العبارات</h4>'+chDonut([5,4,3,2,1].map(function(k){ return {l:(Q.scale || EV.SCALE)[k - 1], v:sc[k], c:({5:"#3E8F63",4:"#72957A",3:"#E0A93B",2:"#E08A5A",1:"#C9605A"})[k]}; }))+'</div>';
     h += '</div>';
     h += '<h3 class="section-title">المحاور</h3><div class="card"><h4>نسبة الموافقة لكل محور</h4>'+chCols(secs.map(function(x){ var l = evLvl(x.p); return {l:x.t, v:x.p, c:({good:"#3E8F63", warn:"#E0A93B", bad:"#C9605A"})[l[0]], s:"المتوسط "+arNum(x.m.toFixed(2))}; }), 100, function(v){ return arPct(v); })+'<table class="pltab"><thead><tr><th>المحور</th><th>المتوسط (من ٥)</th><th>نسبة الموافقة</th><th style="width:35%"></th></tr></thead><tbody>'+
       secs.map(function(x){ var l = evLvl(x.p); return '<tr><td><b>'+esc(x.t)+'</b></td><td>'+arNum(x.m.toFixed(2))+'</td><td><span class="pill '+l[0]+'">'+arPct(x.p)+' · '+l[1]+'</span></td><td>'+bar(x.p, l[0])+'</td></tr>'; }).join("")+'</tbody></table></div>';
-    h += '<h3 class="section-title">تفريغ العبارات</h3><div class="card scroll"><table class="pltab"><thead><tr><th>م</th><th>العبارة</th>'+EV.SCALE.slice().reverse().map(function(t){ return '<th>'+t+'</th>'; }).join("")+'<th>المتوسط</th><th>الموافقة</th></tr></thead><tbody>'+
+    h += '<h3 class="section-title">تفريغ العبارات</h3><div class="card scroll"><table class="pltab"><thead><tr><th>م</th><th>العبارة</th>'+(Q.scale || EV.SCALE).slice().reverse().map(function(t){ return '<th>'+t+'</th>'; }).join("")+'<th>المتوسط</th><th>الموافقة</th></tr></thead><tbody>'+
       Q.items.map(function(it, i){
         var c = [0,0,0,0,0,0]; rows.forEach(function(r){ c[+(r.a || "").charAt(i) || 0]++; });
         var m = evMean(rows, i), p = evAgree(rows, [i]), l = evLvl(p), tot = n - c[0];
@@ -2083,7 +2091,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     });
     h += '<details class="duty pldet noprint"><summary>الاستجابات الفردية ('+arNum(n)+')</summary><div class="scroll"><table class="pltab"><thead><tr><th>'+(Q.noG ? 'الصفة' : 'الصف')+'</th>'+(Q.pt && !Q.noG ? '<th>المشاركة</th>' : '')+(Q.txt ? '<th>'+esc(Q.txt.t)+'</th>' : '')+'<th>الموافقة</th><th>التقييم</th><th>التاريخ</th><th></th></tr></thead><tbody>'+
       rows.map(function(r){ var key = (r._o || "") + "|" + r.id;
-        return '<tr><td>'+esc(Q.noG ? (r.pt || "") : (EV.GR[r.g] || ""))+'</td>'+(Q.pt && !Q.noG ? '<td>'+esc(r.pt || "")+'</td>' : '')+(Q.txt ? '<td>'+esc(r.c || "")+'</td>' : '')+'<td>'+arPct(evAgree([r], evAllIdx(ty)))+'</td><td>'+arNum(r.r || "—")+' ★</td><td>'+esc(plDT(r))+'</td>'+
+        return '<tr><td>'+esc(Q.noG ? (r.pt || "") : (EV.GR[r.g] || ""))+'</td>'+(Q.pt && !Q.noG ? '<td>'+esc(r.pt || "")+'</td>' : '')+(Q.txt ? '<td>'+esc(r.c || "")+'</td>' : '')+'<td>'+arPct(evAgree([r], evAllIdx(ty)))+'</td><td>'+(Q.noRate ? arNum(evTotal(r))+' درجة' : arNum(r.r || "—")+' ★')+'</td><td>'+esc(plDT(r))+'</td>'+
           '<td>'+(isCounselor && r._o ? '<button type="button" class="x" data-evrdel="'+esc(key)+'">'+(evRespDel === key ? 'اضغطي للتأكيد: حذف نهائي' : 'حذف')+'</button>' : '')+'</td></tr>'; }).join("")+'</tbody></table></div></details>';
     return h;
   }
