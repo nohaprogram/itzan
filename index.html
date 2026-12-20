@@ -1092,7 +1092,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "20/12/2026 - 11:00 م بتوقيت السعودية";
+  var LASTUP = "20/12/2026 - 11:30 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3752,7 +3752,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   function renderGrd(){
     var el = $("#tfGrd"); if(!el) return;
     var sub = GRP.sub == null ? (S.T.subject || "") : GRP.sub, o = '<div class="card form"><b>رفع درجات دوري من ملف Excel</b>'+
-      '<p class="hint" style="margin:4px 0 8px">ملف فيه عمود لأسماء الطالبات وعمود للدرجة (xlsx أو csv). الطالبة التي درجتها <b>أقل من ١٤</b> تُعدّ ضعيفة، وتظهر عند موجهة الطالبات تلقائيًا بعد الحفظ.</p>'+
+      '<p class="hint" style="margin:4px 0 8px">ملف فيه عمود لأسماء الطالبات وعمود للدرجة (xlsx أو csv). الطالبة التي درجتها <b>أقل من ١٤</b> تُعدّ ضعيفة، وتظهر عند موجهة الطالبات تلقائيًا بعد الحفظ، وتُسقَط مباشرة في «بيان المتأخرات»، وتُسقَط المتحسنات (مقارنةً بدوريك السابق في المادة نفسها) في «المتفوقات والمتحسنات».</p>'+
       '<div class="row"><label>المادة<input type="text" data-gf="sub" value="'+ea(sub)+'" placeholder="مثال: الرياضيات"></label>'+
       '<label>الدوري<select data-gf="ex">'+GRX.map(function(t){ return '<option'+(t === GRP.ex ? ' selected' : '')+'>'+t+'</option>'; }).join("")+'</select></label>'+
       '<label>الدرجة الكاملة للدوري<input type="text" inputmode="decimal" data-gf="mx" value="'+ea(GRP.mx)+'" placeholder="مثال: 20"></label></div>'+
@@ -3782,10 +3782,44 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     if(!mx){ toast("اكتبي الدرجة الكاملة للدوري"); return; }
     if(!ok.length){ toast("لا توجد طالبات مطابقات"); return; }
     var e = {lb:GRP.ex, sub:sub.trim(), mx:mx, at:Date.now(), tid:myTid(), t:S.T.teacher || "", rows:ok.map(function(r){ return {sid:r.sid, n:r.sn, cls:r.cls, g:r.g}; })};
+    var prevE = null;
     try{
-      await shareMerge(function(cur){ var ex = ((cur.gr || {}).ex || []).filter(function(x){ return !(x.lb === e.lb && x.sub === e.sub); }); ex.push(e); GRM = ex; return {gr:{ex:ex}}; });
-      audit("إرسال درجات", sub+" — الدوري "+e.lb); toast("حُفظت الدرجات وأُرسلت لموجهة الطالبات"); renderGrd();
+      await shareMerge(function(cur){ var ex = ((cur.gr || {}).ex || []).filter(function(x){ return !(x.lb === e.lb && x.sub === e.sub); });
+        var gi = GRX.indexOf(e.lb), cand = ex.filter(function(x){ return x.sub === e.sub; });
+        prevE = cand.filter(function(x){ return GRX.indexOf(x.lb) < gi; }).sort(function(a, b){ return GRX.indexOf(b.lb) - GRX.indexOf(a.lb); })[0] || cand.sort(function(a, b){ return (b.at || 0) - (a.at || 0); })[0] || null;
+        ex.push(e); GRM = ex; return {gr:{ex:ex}}; });
+      audit("إرسال درجات", sub+" — الدوري "+e.lb);
+      var au = {w:0, i:0, skip:0};
+      try{ au = await grdAuto(e, prevE); }catch(z){}
+      toast("حُفظت الدرجات وأُرسلت لموجهة الطالبات"+(au.w || au.i ? " — أُسقطت تلقائيًا: "+arNum(au.w)+" ضعيفة في بيان المتأخرات، و"+arNum(au.i)+" متحسنة في نموذج المتحسنات"+(au.skip ? " (تجاوزت "+arNum(au.skip)+" الحد ١٤)" : "") : "")); renderGrd(); tfRedrawAll();
     }catch(x){ toast("تعذّر الحفظ، حاولي مرة أخرى"); }
+  }
+  /* تصنيف تلقائي: الضعيفات إلى «بيان المتأخرات»، والمتحسنات إلى «المتفوقات والمتحسنات» في نماذج المعلمة */
+  async function grdAuto(e, prevE){
+    var th = 14, key = e.lb+"|"+e.sub, gi = GRX.indexOf(e.lb), w = 0, im = 0, skip = 0, cur = {};
+    e.rows.forEach(function(r){ cur[r.sid] = r.g; });
+    var pm = {}; if(prevE) prevE.rows.forEach(function(r){ pm[r.sid] = r.g; });
+    S.h.lag = S.h.lag.filter(function(r){ return !(r.auto && (r.auto === key || (r.auto.split("|")[1] === e.sub && cur[r.sid] != null && cur[r.sid] >= th))); });
+    S.h.imp = S.h.imp.filter(function(r){ return r.auto !== key; });
+    e.rows.forEach(function(r){
+      if(r.g < th){
+        var dup = S.h.lag.filter(function(x){ return x.sid === r.sid; })[0];
+        if(dup){ return; }
+        if(S.h.lag.length >= 14){ skip++; return; }
+        S.h.lag.push({sid:r.sid, subj:e.sub, grade:String(r.g), rs:"درجة الدوري "+e.lb+" أقل من "+th, act:"", auto:key}); w++;
+      }
+      var p = pm[r.sid];
+      if(p != null && ((p < th && r.g >= th) || (r.g - p >= 3))){
+        if(S.h.imp.some(function(x){ return x.sid === r.sid && x.subj === e.sub; })) return;
+        S.h.imp.push({sid:r.sid, subj:e.sub, prev:String(p), cur:String(r.g), rf:"", auto:key}); im++;
+      }
+    });
+    var lr = S.h.lag.filter(function(r){ return r.sid; });
+    await lagShare(lr);
+    var ip = S.h.imp.filter(function(r){ return r.sid; }).map(wst), tp = S.h.top.filter(function(r){ return r.sid; }).map(wst);
+    await shareMerge({hn:{term:S.h.term, date:S.h.date || "", top:tp, imp:ip}});
+    audit("تصنيف تلقائي للدرجات", arNum(w)+" ضعيفة، "+arNum(im)+" متحسنة");
+    return {w:w, i:im, skip:skip};
   }
   /* واجهة الموجهة */
   function grdSeries(){
