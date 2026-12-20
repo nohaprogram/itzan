@@ -447,6 +447,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     <a class="card hub" href="#programs"><span class="tag">برامج</span><h3>الشواهد والمبادرات</h3><p>افتحي أي برنامج لإضافة شواهده ومبادراته وصوره وفيديوهاته.</p></a>
   </div>
   <div class="actions" style="margin-bottom:8px"><button type="button" class="btn ghost" id="nfOn" hidden>تفعيل إشعارات المتصفح</button></div>
+  <div class="tabs" id="dashGroups" role="group" aria-label="مجموعات اللوحة"></div>
   <div class="tabs" id="dashTabs" role="group" aria-label="أقسام اللوحة">
     <button class="tab" type="button" data-d="inbox" aria-pressed="true">الوارد</button>
     <button class="tab" type="button" data-d="book" aria-pressed="false">الحجوزات</button>
@@ -620,7 +621,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     <div class="card" id="disImp">
       <b>كشوف «انضباطي مسؤوليتي» — الفصل الأول ١٤٤٨هـ</b>
       <p class="hint" style="margin:6px 0 10px">تُدخل أسماء الكشوف المصوَّرة (ربيع الأول وربيع الآخر وجمادى الأول) في قوائم الأشهر، وتُطابَق مع قوائم الطالبات. ما لم يتطابق يظهر أدناه لتختاري الطالبة الصحيحة. يمكن الضغط أكثر من مرة دون تكرار.</p>
-      <button class="btn" type="button" id="disImpB">استيراد الكشوف</button> <span class="hint" id="disImpM" role="status"></span>
+      <button class="btn" type="button" id="disImpB" hidden>استيراد الكشوف</button> <span class="hint" id="disImpM" role="status"></span>
       <div id="disPend"></div>
     </div>
     <div class="card form">
@@ -1091,7 +1092,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "20/12/2026 - 01:30 م بتوقيت السعودية";
+  var LASTUP = "20/12/2026 - 11:00 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -4486,7 +4487,23 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     $("#grdAll").addEventListener("click", function(){ (window.__grdWeak || []).forEach(function(w){ GRSEL[w.o.sid+"|"+w.o.sub] = 1; }); grdDraw(); });
     $("#grdNone").addEventListener("click", function(){ GRSEL = {}; grdDraw(); });
   })();
+  var DGROUPS = [
+    ["الاستقبال", ["inbox","book","parts"]],
+    ["القياس", ["scale","plist","surv"]],
+    ["المتابعة الدراسية والسلوكية", ["rem","grd","dis","fup"]],
+    ["الأسر", ["ahw","msg"]],
+    ["التخطيط", ["plan","part"]],
+    ["الإدارة", ["acc","rep"]]
+  ];
+  function dashGroupSync(k){
+    var gi = 0; DGROUPS.forEach(function(g, i){ if(g[1].indexOf(k) > -1) gi = i; });
+    var box = $("#dashGroups");
+    if(!box.firstChild) box.innerHTML = DGROUPS.map(function(g, i){ return '<button class="tab" type="button" data-dg="'+i+'" aria-pressed="false">'+g[0]+'</button>'; }).join("");
+    [].forEach.call(box.children, function(b, i){ b.setAttribute("aria-pressed", i === gi ? "true" : "false"); });
+    [].forEach.call($("#dashTabs").children, function(b){ b.hidden = DGROUPS[gi][1].indexOf(b.dataset.d) < 0; });
+  }
   function dashTab(k){
+    dashGroupSync(k);
     ["inbox","book","scale","plist","parts","fup","surv","plan","part","acc","rem","ahw","grd","msg","dis","rep"].forEach(function(x){ $("#d-"+x).hidden = x !== k; });
     if(k === "plist" && typeof plStats === "function") plStats();
     if(k === "surv" && typeof evDraw === "function") evDraw();
@@ -4513,6 +4530,8 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       (PARTS.length ? PARTS.map(function(x){ return '<tr><td>'+esc(x.n)+matchTag(x.n)+'</td><td>'+esc(PIDS[x.pid] ? PIDS[x.pid].t : "")+'</td><td>'+esc(x.note || "")+'</td><td>'+esc(x.d || "")+'</td></tr>'; }).join("") : '<tr><td colspan="4" class="empty">لا توجد طلبات بعد.</td></tr>')+'</tbody>';
   }
   function refreshDash(){ dashDraw(); partDraw(); }
+  $("#dashGroups").addEventListener("click", function(e){ var b = e.target.closest("[data-dg]"); if(b) dashTab(DGROUPS[+b.dataset.dg][1][0]); });
+  dashGroupSync("inbox");
   $("#dashTabs").addEventListener("click", function(e){ var b = e.target.closest("[data-d]"); if(b) dashTab(b.dataset.d); });
   $("#dashStats").addEventListener("click", function(e){ var b = e.target.closest("[data-d]"); if(b) dashTab(b.dataset.d); });
   $("#inboxTable").addEventListener("change", refreshDash);
