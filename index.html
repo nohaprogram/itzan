@@ -1102,7 +1102,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "22/12/2026 - 01:45 ص بتوقيت السعودية";
+  var LASTUP = "22/12/2026 - 02:15 ص بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3913,9 +3913,15 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- بيان تحليل نتائج الطالبات (نموذج المدرسة، نفس مؤشر) ---------- */
   function anaHtml(id){
+    var gOpts = [[1,"أول ثانوي"],[2,"ثاني ثانوي"],[3,"ثالث ثانوي"]], lOpts = GRX.slice();
+    if(id === "anaT" && GRM.length){
+      var hg = {}, hl = {}; GRM.forEach(function(e){ hg[ANA.gradeOf(e.cl, students)] = 1; hl[e.lb] = 1; });
+      var g2 = gOpts.filter(function(x){ return hg[x[0]]; }), l2 = lOpts.filter(function(x){ return hl[x]; });
+      if(g2.length) gOpts = g2; if(l2.length) lOpts = l2;
+    }
     return '<div class="card form" data-ana-box="'+id+'"><b>بيان تحليل نتائج الطالبات (نموذج المدرسة)</b><p class="hint" style="margin:4px 0 8px">يُعبَّأ من الدرجات المحفوظة في اتزان، بنفس مؤشرات مؤشر. المواد تُجمع في عمود واحد ولو تعددت المعلمات والفصول.</p>'+
-      '<div class="row"><label>الصف <select id="'+id+'G"><option value="1">أول ثانوي</option><option value="2">ثاني ثانوي</option><option value="3">ثالث ثانوي</option></select></label>'+
-      '<label>الدوري <select id="'+id+'L">'+GRX.map(function(x){ return '<option>'+x+'</option>'; }).join("")+'</select></label>'+
+      '<div class="row"><label>الصف <select id="'+id+'G">'+gOpts.map(function(x){ return '<option value="'+x[0]+'">'+x[1]+'</option>'; }).join("")+'</select></label>'+
+      '<label>الدوري <select id="'+id+'L">'+lOpts.map(function(x){ return '<option>'+x+'</option>'; }).join("")+'</select></label>'+
       '<label>الفصل الدراسي <select id="'+id+'T"><option value="1">الأول</option><option value="2">الثاني</option></select></label>'+
       '<label>العام (هجري) <input type="text" inputmode="numeric" id="'+id+'Y" value="1448" style="width:80px"></label>'+
       '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="'+id+'F"> اختبار نهائي (من ٤٠)</label></div>'+
