@@ -1100,7 +1100,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "21/12/2026 - 11:55 م بتوقيت السعودية";
+  var LASTUP = "22/12/2026 - 12:10 ص بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -4124,7 +4124,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var un = AHS.filter(function(x){ return !x.s; }).length, link = location.origin + "/h";
     var h = '<div class="stats"><div class="stat"><b>'+arNum(AHS.length)+'</b><span>استمارة مستلمة</span></div><div class="stat"><b>'+arNum(Math.max(0, students.length - AHS.filter(function(x){ return x.s; }).length))+'</b><span>طالبة لم تُعبّئ بعد</span></div><div class="stat'+(un ? ' alert' : '')+'"><b>'+arNum(un)+'</b><span>غير مطابقة للقائمة</span></div></div>';
     h += '<div class="card" style="margin:10px 0"><div class="hint">رابط الاستمارة للطالبات وأولياء الأمور:</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b dir="ltr" style="user-select:all">'+esc(link)+'</b><button class="btn small ghost" type="button" data-ahcopy="'+esc(link)+'">نسخ الرابط</button></div></div>';
-    h += '<div class="actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input type="text" id="ahQ" placeholder="بحث بالاسم أو الصف أو ولي الأمر" value="'+esc(ahQ)+'" style="flex:1;min-width:200px"><button class="btn small" type="button" id="ahCsv">تصدير الكل (Excel) لنظام أحوال الطالبات</button></div>';
+    h += '<div class="actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input type="text" id="ahQ" placeholder="بحث بالاسم أو الصف أو ولي الأمر" value="'+esc(ahQ)+'" style="flex:1;min-width:200px"><button class="btn small" type="button" id="ahCsv">تصدير الكل (Excel) لنظام أحوال الطالبات</button> <label class="btn small ghost" style="cursor:pointer">رفع أحوال من Excel<input type="file" id="ahXl" accept=".xlsx,.csv" hidden></label></div>'+ahImpHtml();
     if(!rows.length) return h + '<p class="empty">لا توجد استمارات '+(AHS.length ? 'مطابقة للبحث' : 'بعد. شاركي الرابط أعلاه')+'.</p>';
     h += '<div class="card scroll"><table class="pltab"><thead><tr><th>الطالبة</th><th>الصف</th><th>ولي الأمر</th><th>الجوال</th><th>الحالات</th><th>التاريخ</th><th></th></tr></thead><tbody>'+rows.map(function(x){
       var fix = x.s ? '<span class="pill good">'+esc(x.s.cls)+'</span>' : '<span class="pill warn">غير مطابقة</span><br><select data-ahm="'+esc(x.k)+'"><option value="">ربط يدوي…</option>'+students.filter(function(t){ return !x.r.cls || nrm(t.cls) === nrm(x.r.cls); }).map(function(t){ return '<option value="'+esc(t.id)+'">'+esc(t.n)+'</option>'; }).join("")+'</select>';
@@ -4187,6 +4187,80 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       return '<tr><td>'+esc(t ? t.n : c.tid)+'</td><td>'+esc(c.s.title)+'</td><td>'+arNum((c.s.rows || []).length)+'</td><td>'+esc(new Date(c.s.at).toLocaleDateString("ar-SA-u-ca-islamic-umalqura"))+'</td><td><button class="btn small ghost" type="button" data-ahrev="'+esc(c.tid)+'|'+esc(c.s.id)+'">إلغاء المشاركة</button></td></tr>'; }).join("")+'</tbody></table></div>' : '<p class="empty">لا توجد مشاركات.</p>';
     return h;
   }
+
+  /* ---------- رفع أحوال الطالبات من ملف Excel (سرّي للموجهة؛ لا تُستورد أرقام الهوية ولا الجوالات) ---------- */
+  var AHIMP = null;
+  function ahXlHealth(txt, how){
+    var HL = AHW.S.reduce(function(a, sec){ return a.concat(sec.f.filter(function(f){ return f.k === "health"; })); }, [])[0], opts = HL ? HL.o : [], chk = [], other = [];
+    var none = function(t){ var n = nrm(t); return !n || n === "." || /^(لا ?يوجد|لايوجد|ما يوجد|لا شي|لا شيء|سليمه|جيد)/.test(n) && n.length < 22; };
+    String(txt || "").split(/[,،؛;\n]+/).forEach(function(tk){
+      tk = tk.trim(); if(none(tk)) return;
+      var n = nrm(tk), hit = null;
+      opts.forEach(function(o){ var on = nrm(o).replace(/\(.*$/, "").trim(); if(!hit && (n === on || n === on.replace(/^ال/, "") || (n.length < 20 && n.indexOf(on) >= 0))) hit = o; });
+      if(!hit && /^(ال)?ربو$|^حساسيه? الصدر/.test(n)) hit = opts.filter(function(o){ return /الربو/.test(o); })[0] || null;
+      if(hit){ if(chk.indexOf(hit) < 0) chk.push(hit); } else other.push(tk);
+    });
+    var h = String(how || "").trim(); if(h && !none(h)) other.push("كيفية التعامل: " + h);
+    return {chk:chk, other:other.join("؛ ")};
+  }
+  function ahXlRecs(rows){
+    var H = rows[0].map(function(x){ return nrm(x); }), col = {}, bad = /السجل|الهويه|جوال|هاتف|الجنسيه/;
+    function find(k, re){ for(var i = 0; i < H.length; i++){ if(!bad.test(H[i]) && re.test(H[i]) && col[k] == null){ col[k] = i; return; } } }
+    find("n", /^اسم الطالبه/); find("gname", /اسم ولي/); find("grel", /صله|قرابه/); find("gjob", /عمل ولي/); find("moname", /اسم والده/);
+    find("mjob", /عملها|عمل الام|عمل الوالده/); find("falive", /الاب علي? قيد/); find("malive", /الام علي? قيد/); find("mar", /الحاله الاجتماعيه/);
+    find("livew", /مع من تعيش|مع من تسكن/); find("health", /المرض|الامراض|تعاني/); find("how", /كيفيه التعامل/);
+    if(col.n == null) return null;
+    var YNv = function(v){ var n = nrm(v); return /^نعم/.test(n) ? "نعم" : /^لا/.test(n) ? "لا" : ""; };
+    var recs = rows.slice(1).map(function(r){
+      var g = function(k){ return col[k] == null ? "" : String(r[col[k]] || "").trim(); }, n = g("n"); if(!n) return null;
+      var d = {name:n, who:"استيراد من Excel"}, st = findStu(n); if(st) d.cls = st.cls;
+      ["gname","gjob","moname","mjob"].forEach(function(k){ if(g(k)) d[k] = g(k); });
+      var rl = nrm(g("grel")); if(g("grel")) d.grel = /^(ال)?(ام|والدت)|^والده( |$)/.test(rl) ? "الأم" : /^(ال)?(اب|والد)( |$|ها)/.test(rl) ? "الأب" : g("grel");
+      var fa = YNv(g("falive")), ma = YNv(g("malive")); if(fa) d.falive = fa; if(ma) d.malive = ma;
+      var mr = nrm(g("mar")); if(/منفصل|مطل/.test(mr)){ d.gmar = "مطلق"; d.mmar = "مطلقة"; } else if(/متزوج/.test(mr)){ d.gmar = "متزوج"; d.mmar = "متزوجة"; }
+      var lw = nrm(g("livew"));
+      if(lw){
+        var both = /والدين|والديها|والدان|والداها|والدها و|الام والاب|الاب والام|الام و الاب|الاب و الام|اسره|اسرت|عائل|ابويها|الاهل|والدی|امها و ?ابوها|ابوها و ?امها|الوالد و ?الوالده|والزيها|ولديها/.test(lw);
+        if(both) d.livew = "مع الوالدين"; else if(/^(مع )?(ال)?(ام|امها|والدتها|والده)$/.test(lw)) d.livew = "مع الوالدة فقط"; else if(/^(مع )?(ال)?(اب|والدها|والد)$/.test(lw)) d.livew = "مع الوالد فقط";
+        else { d.livew = "حالة أخرى"; d.livex = g("livew"); }
+      }
+      var hh = ahXlHealth(g("health"), g("how")); if(hh.chk.length) d.health = hh.chk; if(hh.other) d.healthx = hh.other;
+      return {id:nid(), ts:Date.now(), n:n, cls:d.cls || "", d:d};
+    }).filter(Boolean);
+    return {recs:recs, col:col};
+  }
+  function ahImpHtml(){
+    if(!AHIMP) return "";
+    var R = AHIMP.recs, have = {}; AHS.forEach(function(x){ have[x.k] = 1; });
+    var st = function(r){ var s = findStu(r.n); return !s ? "un" : have["s" + s.id] ? "ex" : "new"; };
+    var cn = {un:0, ex:0, new:0}; R.forEach(function(r){ cn[st(r)]++; });
+    return '<div class="card" style="margin:8px 0"><b>معاينة ملف الأحوال</b> <span class="hint">لا تُستورد أرقام الهوية ولا الجوالات.</span>'+
+      '<div class="chips" style="margin:6px 0"><span class="pill good">جديدة: '+arNum(cn.new)+'</span><span class="pill warn">لها استمارة سابقة: '+arNum(cn.ex)+'</span><span class="pill bad">غير مطابقة للقائمة: '+arNum(cn.un)+'</span></div>'+
+      '<div class="scroll"><table class="pltab"><thead><tr><th>الطالبة</th><th>الحالة</th><th>تسكن مع</th><th>ولي الأمر</th><th>الحالة الصحية</th></tr></thead><tbody>'+R.map(function(r){ var k = st(r), d = r.d;
+        return '<tr><td>'+esc(r.n)+'</td><td>'+(k === "new" ? '<span class="pill good">جديدة</span>' : k === "ex" ? '<span class="pill warn">لها استمارة</span>' : '<span class="pill bad">غير مطابقة</span>')+(r.cls ? ' <small class="hint">'+esc(r.cls)+'</small>' : '')+'</td><td>'+esc(d.livew || "—")+(d.livex ? ' <small class="hint">('+esc(d.livex)+')</small>' : '')+'</td><td>'+esc(d.gname || "—")+(d.grel ? ' <small class="hint">'+esc(d.grel)+'</small>' : '')+'</td><td style="font-size:12px">'+esc((d.health || []).join("، ")+((d.health || []).length && d.healthx ? "؛ " : "")+(d.healthx || "")) +'</td></tr>'; }).join("")+'</tbody></table></div>'+
+      '<label style="display:flex;gap:6px;align-items:center;margin:8px 0"><input type="checkbox" id="ahImpRep"> استبدال استمارات من لها استمارة سابقة</label>'+
+      '<div class="actions"><button type="button" class="btn" id="ahImpGo">حفظ الأحوال</button> <button type="button" class="btn ghost" id="ahImpNo">إلغاء</button></div></div>';
+  }
+  document.addEventListener("change", async function(e){
+    var t = e.target; if(!t || t.id !== "ahXl" || !t.files || !t.files[0]) return;
+    try{ var rows = await grdRead(t.files[0]), x = rows.length > 1 ? ahXlRecs(rows) : null;
+      if(!x || !x.recs.length){ toast("لم أجد عمود «اسم الطالبة» في الملف"); t.value = ""; return; }
+      AHIMP = x; audit("رفع", "ملف أحوال طالبات (" + x.recs.length + " صف)"); ahDraw();
+    }catch(er){ toast("تعذّرت قراءة الملف (xlsx أو csv)"); }
+    t.value = "";
+  });
+  document.addEventListener("click", async function(e){
+    var t = e.target; if(!t || !t.closest) return;
+    if(t.closest("#ahImpNo")){ AHIMP = null; ahDraw(); return; }
+    if(!t.closest("#ahImpGo") || !AHIMP) return;
+    var rep = $("#ahImpRep") && $("#ahImpRep").checked, have = {}; AHS.forEach(function(x){ have[x.k] = 1; });
+    var list = AHIMP.recs.filter(function(r){ var s = findStu(r.n); return rep || !s || !have["s" + s.id]; });
+    if(!list.length){ toast("لا توجد استمارات جديدة للحفظ"); return; }
+    if(!DB || !isCounselor){ toast("الحفظ للموجهة فقط"); return; }
+    try{ var id = "xl" + Date.now(); for(var i = 0; i < list.length; i += 40) await DB.doc("ahwal/" + id + "-" + (i / 40)).set({items:list.slice(i, i + 40)});
+      toast("حُفظت " + arNum(list.length) + " استمارة"); audit("استيراد", "أحوال طالبات (" + list.length + ")"); AHIMP = null; ahDraw();
+    }catch(er){ toast("تعذّر الحفظ"); }
+  });
   function ahDraw(){
     var b = $("#ahBody"); if(!b) return;
     ahBuild();
