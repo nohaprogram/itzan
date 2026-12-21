@@ -1092,7 +1092,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "21/12/2026 - 08:00 م بتوقيت السعودية";
+  var LASTUP = "21/12/2026 - 08:15 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3781,7 +3781,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
         '<p class="hint">'+ea(GRP.fn)+' — '+arNum(rs.length)+' طالبة، منها <b style="color:#b4231f">'+arNum(weak.length)+' ضعيفة</b>'+(un.length ? '، و'+arNum(un.length)+' لم تُطابق قائمة الطالبات (لن تُحفظ)' : '')+'.</p>'+
         '<div class="scroll" style="max-height:320px"><table class="pltab"><thead><tr><th>الاسم في الملف</th><th>الطالبة</th><th>الدرجة</th><th>الحالة</th></tr></thead><tbody>'+
         rs.map(function(r){ return '<tr><td>'+esc(r.n)+'</td><td>'+(r.sid ? esc(r.sn)+' <small class="hint">'+esc(r.cls)+'</small>' : '<span class="pill warn">غير مطابقة</span>')+'</td><td>'+arNum(r.g)+'</td><td>'+(r.g < 14 ? '<span class="pill bad">ضعيفة</span>' : '<span class="pill good">جيدة</span>')+'</td></tr>'; }).join("")+'</tbody></table></div>'+
-        (grdGroups(s).length > 1 ? '<div class="card" style="background:#f6efe9"><b>الملف فيه '+arNum(grdGroups(s).length)+' دوريات</b><p class="hint" style="margin:4px 0 8px">يمكنني حفظها كلها دفعة واحدة بالترتيب (الأول فالثاني…) لتُقارَن المتحسنات بكل الدوريات السابقة. تُؤخذ درجة «المجموع» لكل دوري (الدرجة مع الإضافية) إن وُجدت، وتُتجاهل الطالبة التي درجتها الأساسية صفر أو فارغة في دوري ما لأنها غالبًا غائبة عنه.</p><button type="button" class="btn" data-ga="all">حفظ كل الدوريات من الملف</button></div>' : '')+
+        (grdGroups(s).length > 1 ? '<div class="card" style="background:#f6efe9"><b>الملف فيه '+arNum(grdGroups(s).length)+' دوريات</b><p class="hint" style="margin:4px 0 8px">يمكنني حفظها كلها دفعة واحدة بالترتيب (الأول فالثاني…) لتُقارَن المتحسنات بكل الدوريات السابقة. تُؤخذ درجة «المجموع» لكل دوري (الدرجة مع الإضافية) إن وُجدت، وتُتجاهل الطالبة التي درجتها صفر أو فارغة أو درجة واحدة فأقل في دوري ما لأنها غالبًا غائبة عنه (الدرجة المنخفضة جدًا قد تكون إضافية فقط).</p><button type="button" class="btn" data-ga="all">حفظ كل الدوريات من الملف</button></div>' : '')+
         '<div class="actions"><button type="button" class="btn" data-ga="save">حفظ الدرجات وإرسالها لموجهة الطالبات</button> <button type="button" class="btn ghost" data-ga="lag">إضافة الضعيفات إلى بيان المتأخرات</button></div></div>';
     }
     o += '<div class="card"><b>أو أدخلي الدرجات يدويًا</b><p class="hint" style="margin:4px 0 8px">اكتبي بداية اسم الطالبة فتظهر الأسماء، اختاري الطالبة ثم اكتبي درجتها. يمكنك أيضًا إرفاق صورة كشف الدرجات لتنظري إليها وأنتِ تُدخلين (الصورة تُعرض لك فقط ولا تُحفظ).</p>'+
@@ -4531,7 +4531,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       if(b.dataset.ga === "all"){
         var gg = grdGroups(GRP.shape), keep = {ex:GRP.ex, col:GRP.col, mx:GRP.mx}; b.disabled = true;
         for(var gi2 = 0; gi2 < gg.length; gi2++){ GRP.ex = GRX[gg[gi2].n - 1]; GRP.col = gg[gi2].col; GRP.mx = gg[gi2].mx || GRP.mx; var absn = {}; GRP.shape.data.forEach(function(r){ var bv = grdNum(r[gg[gi2].base]); if(bv === 0 || bv === null) absn[(r[GRP.shape.nc] || "").trim()] = 1; });
-          GRP.rows = grdRows().filter(function(r){ return r.g !== 0 && !absn[(r.n || "").trim()]; }); await grdSave(); }
+          GRP.rows = grdRows().filter(function(r){ return r.g > 1 && !absn[(r.n || "").trim()]; }); await grdSave(); }
         GRP.ex = keep.ex; GRP.col = keep.col; GRP.mx = keep.mx; renderGrd(); return; }
       if(b.dataset.ga === "lag"){
         var added = 0; (GRP.rows || []).filter(function(r){ return r.sid && r.g < 14; }).forEach(function(r){
