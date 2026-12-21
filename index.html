@@ -1092,7 +1092,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "20/12/2026 - 11:30 م بتوقيت السعودية";
+  var LASTUP = "21/12/2026 - 09:15 ص بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -2661,7 +2661,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       inp("lDate","h.date","التاريخ (هجري)",h.date,"يوم / شهر / سنة")+'</div></div>';
     o += '<div class="card form"><b>نموذج متابعة المستوى التحصيلي (مرمّز، فارغ)</b><p class="hint" style="margin:4px 0 8px">النسخة المضبوطة بترميزها، للتعبئة اليدوية أو في Word. لا تحتوي أسماء طالبات.</p><a class="btn ghost" href="/forms/%D9%85%D8%AA%D8%A7%D8%A8%D8%B9%D8%A9-%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%88%D9%89-%D8%A7%D9%84%D8%AA%D8%AD%D8%B5%D9%8A%D9%84%D9%8A-%D9%81%D8%A7%D8%B1%D8%BA.docx" download>تنزيل النموذج الفارغ (Word)</a>'+
       (isStaff && isCounselor ? '<div class="row" style="margin-top:10px"><label for="cfExam">الدرجة المسجلة من المعلمات هي درجة<select id="cfExam"><option value="mid">الاختبار النصفي</option><option value="fin">الاختبار النهائي</option></select></label></div><button type="button" class="btn" id="cfDl" style="margin-top:8px">تنزيل النموذج معبّأً من بيانات المعلمات</button><p class="hint" id="cfInfo" style="margin:6px 0 0"></p>' : '')+'</div>';
-    o += '<p class="hint">سجّلي الطالبات المتأخرات دراسيًا في مادتك (حتى 14 طالبة)، ويُنزَّل البيان بنفس نموذج المدرسة. وتُنشأ لكل طالبة خطة علاجية في تبويب «سجل الخطة العلاجية».</p>';
+    o += '<p class="hint">سجّلي الطالبات المتأخرات دراسيًا في مادتك دون حدّ للعدد، ويُنزَّل البيان بنفس نموذج المدرسة، ويُقسَّم تلقائيًا إلى ملفات بحسب الفصل (١٤ طالبة في كل ملف). وتُنشأ لكل طالبة خطة علاجية في تبويب «سجل الخطة العلاجية».</p>';
     h.lag.forEach(function(r, i){
       var s = stu(r.sid), p = "h.lag."+i;
       o += '<div class="stu"><div class="stu-head"><span class="stu-num">'+(i+1)+'</span>'+stuSelect("hL"+i, p+".sid", r.sid)+(s ? '<span class="chip">'+ea(s.cls)+'</span>' : '')+
@@ -2671,7 +2671,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
         '<div class="chips">'+LAGR.map(function(t){ return '<button type="button" class="tg sm" data-add="'+p+'.rs" data-text="'+ea(t)+'">'+ea(t)+'</button>'; }).join("")+'</div>'+
         inp("hLA"+i, p+".act", "ملاحظات", r.act, "اختياري")+'</div>';
     });
-    o += '<div class="actions">'+(h.lag.length < 14 ? '<button type="button" class="btn ghost" data-act="hadd" data-k="lag">+ إضافة طالبة</button>' : '')+
+    o += '<div class="actions">'+'<button type="button" class="btn ghost" data-act="hadd" data-k="lag">+ إضافة طالبة</button>'+
       '<button type="button" class="btn ghost" data-act="send-lag">إرسال إلى موجهة الطالبات</button> <button type="button" class="btn" data-act="dl-lag">تنزيل البيان بصيغة Word</button></div>'+
       '<p class="hint" style="margin-top:8px">تُحفظ مسودتك تلقائيًا في هذا الجهاز، ومع ذلك نزّلي الملف عند الانتهاء.</p>';
     $("#tfLag").innerHTML = o;
@@ -2679,13 +2679,18 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   async function doLag(){
     var rows = S.h.lag.filter(function(r){ return r.sid; });
     if(!rows.length){ toast("اختاري طالبة واحدة على الأقل"); return; }
-    var v = {teacher:S.T.teacher, subject:S.T.subject, cls:(S.T.classes||[]).join("، "), date:S.h.date, term:S.h.term};
-    rows.forEach(function(r, i){ var st = stu(r.sid) || {}, k = i+1; v["n"+k] = st.n || ""; v["c"+k] = st.cls || ""; v["s"+k] = lat(r.grade || ""); v["r"+k] = r.rs || ""; v["t"+k] = r.act || ""; });
+    var by = {}; rows.forEach(function(r){ var c = (stu(r.sid) || {}).cls || ""; (by[c] = by[c] || []).push(r); });
+    var parts = []; Object.keys(by).sort(function(a, b){ return a.localeCompare(b, "ar", {numeric:true}); }).forEach(function(c){
+      for(var i = 0; i < by[c].length; i += 14) parts.push({c:c, rows:by[c].slice(i, i + 14), n:Math.floor(i / 14) + 1, tot:Math.ceil(by[c].length / 14)}); });
     try{
       var dl = (window.claude && window.claude.use) ? await window.claude.use("downloads") : null;
       if(!dl){ toast("تعذّر التنزيل في هذا المتصفح"); return; }
-      await dl.save({filename:"بيان المتأخرات دراسيًا.docx", data:await fillDocx("form6", v)});
-      toast("تم تنزيل الملف"); audit("تنزيل ملف", "المتأخرات دراسيًا");
+      for(var pi = 0; pi < parts.length; pi++){
+        var pt = parts[pi], v = {teacher:S.T.teacher, subject:S.T.subject, cls:pt.c || (S.T.classes||[]).join("، "), date:S.h.date, term:S.h.term};
+        pt.rows.forEach(function(r, i){ var st = stu(r.sid) || {}, k = i+1; v["n"+k] = st.n || ""; v["c"+k] = st.cls || ""; v["s"+k] = lat(r.grade || ""); v["r"+k] = r.rs || ""; v["t"+k] = r.act || ""; });
+        await dl.save({filename:"بيان المتأخرات دراسيًا"+(parts.length > 1 ? " - "+(pt.c || "")+(pt.tot > 1 ? " ("+pt.n+")" : "") : "")+".docx", data:await fillDocx("form6", v)});
+      }
+      toast(parts.length > 1 ? "تم تنزيل "+arNum(parts.length)+" ملفات بحسب الفصول" : "تم تنزيل الملف"); audit("تنزيل ملف", "المتأخرات دراسيًا");
       lagShare(rows);
     }catch(e){ if(e && e.code === "declined") return; toast("تعذر تجهيز الملف، حاولي مرة أخرى"); }
   }
@@ -3782,36 +3787,38 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     if(!mx){ toast("اكتبي الدرجة الكاملة للدوري"); return; }
     if(!ok.length){ toast("لا توجد طالبات مطابقات"); return; }
     var e = {lb:GRP.ex, sub:sub.trim(), mx:mx, at:Date.now(), tid:myTid(), t:S.T.teacher || "", rows:ok.map(function(r){ return {sid:r.sid, n:r.sn, cls:r.cls, g:r.g}; })};
-    var prevE = null;
+    var prevE = [];
     try{
       await shareMerge(function(cur){ var ex = ((cur.gr || {}).ex || []).filter(function(x){ return !(x.lb === e.lb && x.sub === e.sub); });
-        var gi = GRX.indexOf(e.lb), cand = ex.filter(function(x){ return x.sub === e.sub; });
-        prevE = cand.filter(function(x){ return GRX.indexOf(x.lb) < gi; }).sort(function(a, b){ return GRX.indexOf(b.lb) - GRX.indexOf(a.lb); })[0] || cand.sort(function(a, b){ return (b.at || 0) - (a.at || 0); })[0] || null;
+        var gi = GRX.indexOf(e.lb);
+        prevE = ex.filter(function(x){ return x.sub === e.sub && GRX.indexOf(x.lb) < gi; });
         ex.push(e); GRM = ex; return {gr:{ex:ex}}; });
       audit("إرسال درجات", sub+" — الدوري "+e.lb);
       var au = {w:0, i:0, skip:0};
       try{ au = await grdAuto(e, prevE); }catch(z){}
-      toast("حُفظت الدرجات وأُرسلت لموجهة الطالبات"+(au.w || au.i ? " — أُسقطت تلقائيًا: "+arNum(au.w)+" ضعيفة في بيان المتأخرات، و"+arNum(au.i)+" متحسنة في نموذج المتحسنات"+(au.skip ? " (تجاوزت "+arNum(au.skip)+" الحد ١٤)" : "") : "")); renderGrd(); tfRedrawAll();
+      toast("حُفظت الدرجات وأُرسلت لموجهة الطالبات"+(au.w || au.i ? " — أُسقطت تلقائيًا: "+arNum(au.w)+" ضعيفة في بيان المتأخرات، و"+arNum(au.i)+" متحسنة في نموذج المتحسنات" : "")); renderGrd(); tfRedrawAll();
     }catch(x){ toast("تعذّر الحفظ، حاولي مرة أخرى"); }
   }
   /* تصنيف تلقائي: الضعيفات إلى «بيان المتأخرات»، والمتحسنات إلى «المتفوقات والمتحسنات» في نماذج المعلمة */
-  async function grdAuto(e, prevE){
+  async function grdAuto(e, prevAll){
     var th = 14, key = e.lb+"|"+e.sub, gi = GRX.indexOf(e.lb), w = 0, im = 0, skip = 0, cur = {};
     e.rows.forEach(function(r){ cur[r.sid] = r.g; });
-    var pm = {}; if(prevE) prevE.rows.forEach(function(r){ pm[r.sid] = r.g; });
+    var pm = {}; /* لكل طالبة: أفضل تحسّن مقارنةً بكل الدوريات السابقة في المادة */
+    (prevAll || []).forEach(function(x){ (x.rows || []).forEach(function(r){ var c = cur[r.sid]; if(c == null) return;
+      var ok = (r.g < th && c >= th) || (c - r.g >= 3), o = pm[r.sid];
+      if(ok && (!o || c - r.g > c - o.g)) pm[r.sid] = {g:r.g, lb:x.lb}; }); });
     S.h.lag = S.h.lag.filter(function(r){ return !(r.auto && (r.auto === key || (r.auto.split("|")[1] === e.sub && cur[r.sid] != null && cur[r.sid] >= th))); });
     S.h.imp = S.h.imp.filter(function(r){ return r.auto !== key; });
     e.rows.forEach(function(r){
       if(r.g < th){
         var dup = S.h.lag.filter(function(x){ return x.sid === r.sid; })[0];
         if(dup){ return; }
-        if(S.h.lag.length >= 14){ skip++; return; }
         S.h.lag.push({sid:r.sid, subj:e.sub, grade:String(r.g), rs:"درجة الدوري "+e.lb+" أقل من "+th, act:"", auto:key}); w++;
       }
       var p = pm[r.sid];
-      if(p != null && ((p < th && r.g >= th) || (r.g - p >= 3))){
+      if(p){
         if(S.h.imp.some(function(x){ return x.sid === r.sid && x.subj === e.sub; })) return;
-        S.h.imp.push({sid:r.sid, subj:e.sub, prev:String(p), cur:String(r.g), rf:"", auto:key}); im++;
+        S.h.imp.push({sid:r.sid, subj:e.sub, prev:String(p.g), cur:String(r.g), rf:"", auto:key}); im++;
       }
     });
     var lr = S.h.lag.filter(function(r){ return r.sid; });
@@ -4510,8 +4517,8 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       if(b.dataset.ga === "save"){ grdSave(); return; }
       if(b.dataset.ga === "lag"){
         var added = 0; (GRP.rows || []).filter(function(r){ return r.sid && r.g < 14; }).forEach(function(r){
-          if(S.h.lag.length < 14 && !S.h.lag.some(function(x){ return x.sid === r.sid; })){ S.h.lag.push({sid:r.sid, grade:String(r.g), rs:"", act:""}); added++; } });
-        tfRedrawAll(); toast(added ? "أُضيفت "+arNum(added)+" طالبة إلى بيان المتأخرات" : "لا توجد ضعيفات جديدة لإضافتها (الحد ١٤ طالبة في البيان)"); return; }
+          if(!S.h.lag.some(function(x){ return x.sid === r.sid; })){ S.h.lag.push({sid:r.sid, grade:String(r.g), rs:"", act:""}); added++; } });
+        tfRedrawAll(); toast(added ? "أُضيفت "+arNum(added)+" طالبة إلى بيان المتأخرات" : "لا توجد ضعيفات جديدة لإضافتها"); return; }
       if(b.dataset.ga === "del"){ var ex = GRM[+b.dataset.i]; if(!ex) return;
         shareMerge(function(cur){ var l = ((cur.gr || {}).ex || []).filter(function(x){ return !(x.lb === ex.lb && x.sub === ex.sub); }); GRM = l; return {gr:{ex:l}}; }).then(function(){ toast("حُذف الدوري"); renderGrd(); }).catch(function(){ toast("تعذّر الحذف"); }); }
     });
