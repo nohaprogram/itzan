@@ -1102,7 +1102,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "22/12/2026 - 02:15 ص بتوقيت السعودية";
+  var LASTUP = "22/12/2026 - 02:30 ص بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3933,8 +3933,11 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   }
   document.addEventListener("click", async function(e){
     var b = e.target && e.target.closest && e.target.closest("[data-ana]"); if(!b) return;
-    var id = b.dataset.id, g = +$("#"+id+"G").value, lb = $("#"+id+"L").value, cols = ANA.build(anaExams(id), g, lb, students);
-    if(b.dataset.ana === "prev"){ $("#"+id+"R").innerHTML = ANA.table(cols); return; }
+    var id = b.dataset.id, g = +$("#"+id+"G").value, lb = $("#"+id+"L").value, cols = ANA.build(anaExams(id), g, lb, students, {gradeTotal:id === "anaC"});
+    if(b.dataset.ana === "prev"){
+      var mi = id === "anaC" ? ANA.missing(anaExams(id), g, lb, students) : [];
+      $("#"+id+"R").innerHTML = ANA.table(cols)+(mi.length ? '<p class="hint" style="margin-top:8px"><b>مواد لم تُحفظ درجاتها لهذا الدوري:</b> '+mi.map(function(m){ return esc(m.sub)+(m.t ? " ("+esc(m.t)+")" : ""); }).join("، ")+'</p>' : "");
+      return; }
     if(!cols.length){ toast("لا توجد درجات محفوظة لهذا الصف والدوري"); return; }
     try{
       var fin = $("#"+id+"F").checked, fm = fin ? 40 : 20; cols.forEach(function(d){ d.fm = d.fm || fm; });

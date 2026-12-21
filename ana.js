@@ -22,7 +22,7 @@ window.ANA = (function(){
     return r;
   }
   /* exams: سجلات الدوريات؛ يُجمع كل ما في مادة واحدة (وإن تعددت المعلمات والفصول) في عمود واحد كما في مؤشر */
-  function build(exams, grade, lb, students){
+  function build(exams, grade, lb, students, opt){
     var by = {}, order = [];
     (exams || []).forEach(function(e){
       if(e.lb !== lb || gradeOf(e.cl, students) !== grade) return;
@@ -33,6 +33,7 @@ window.ANA = (function(){
     return order.sort(function(a, b){ return a.localeCompare(b, "ar"); }).map(function(k){
       var o = by[k]; o.teacher = Object.keys(o.teachers).join("، ");
       o.total = Object.keys(o.classes).reduce(function(a, c){ return a + (students || []).filter(function(x){ return x.cls === c; }).length; }, 0);
+      if(opt && opt.gradeTotal){ var gt = (students || []).filter(function(x){ return +x.g === grade; }).length; if(gt) o.total = gt; }
       return o; });
   }
   var ROWS = function(fm){ return [["عدد الطالبات المختبرات", function(r){ return r.n; }], ["عدد الطالبات غير المختبرات", function(r){ return r.t ? Math.max(r.t-r.n, 0) : ""; }], ["عدد الحاصلات على الدرجة الكاملة ("+fm+")", function(r){ return r.full; }],
@@ -82,5 +83,11 @@ window.ANA = (function(){
     z.file("word/document.xml", new XMLSerializer().serializeToString(x));
     return await z.generateAsync({type:"blob", mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
   }
-  return {calc:calc, build:build, table:table, word:word, gradeOf:gradeOf, GN:GN};
+  /* مواد الصف التي لها درجات في دوريات أخرى ولم تُحفظ لهذا الدوري */
+  function missing(exams, grade, lb, students){
+    var have = {}, other = {};
+    (exams || []).forEach(function(e){ if(gradeOf(e.cl, students) !== grade) return; if(e.lb === lb) have[e.sub] = 1; else { (other[e.sub] = other[e.sub] || {})[e.t || ""] = 1; } });
+    return Object.keys(other).filter(function(k){ return !have[k]; }).sort().map(function(k){ return {sub:k, t:Object.keys(other[k]).filter(Boolean).join("، ")}; });
+  }
+  return {missing:missing, calc:calc, build:build, table:table, word:word, gradeOf:gradeOf, GN:GN};
 })();
