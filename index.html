@@ -1100,7 +1100,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "22/12/2026 - 12:30 ص بتوقيت السعودية";
+  var LASTUP = "22/12/2026 - 12:40 ص بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -4106,7 +4106,11 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     AHS = Object.keys(m).map(function(k){
       var r = m[k], nk = "n" + nrm(r.n), s = findStu(r.n) || (AHM[nk] ? students.filter(function(x){ return String(x.id) === String(AHM[nk]); })[0] : null);
       return {k:k, r:r, s:s, d:r.d || {}};
-    }).sort(function(a, b){ return nrm(a.r.n) < nrm(b.r.n) ? -1 : 1; });
+    }).sort(function(a, b){
+      var ga = a.s ? (+a.s.g || 9) : 9, gb = b.s ? (+b.s.g || 9) : 9; if(ga !== gb) return ga - gb;
+      var ca = a.s ? a.s.cls : (a.r.cls || ""), cb = b.s ? b.s.cls : (b.r.cls || "");
+      var c = String(ca).localeCompare(String(cb), "ar", {numeric:true}); if(c) return c;
+      return nrm(ahName(a)) < nrm(ahName(b)) ? -1 : 1; });
   }
   function ahSave(){ if(DB && isCounselor) DB.doc("ahwal/_map").set({m:AHM}).catch(function(){}); }
   function ahF(d, k){ return AHW.val(d, k); }
