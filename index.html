@@ -1092,7 +1092,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "21/12/2026 - 10:05 م بتوقيت السعودية";
+  var LASTUP = "21/12/2026 - 10:20 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3797,10 +3797,16 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       '<input type="search" id="gQ" placeholder="اكتبي بداية اسم الطالبة…" autocomplete="off" style="max-width:320px"><div class="chips" id="gQR" style="margin-top:6px"></div>'+
       (GRP.man.length ? '<table class="pltab" style="margin-top:8px"><thead><tr><th>الطالبة</th><th>الفصل</th><th>الدرجة</th><th>الحالة</th><th></th></tr></thead><tbody>'+GRP.man.map(function(m, i){ return '<tr><td>'+esc(m.n)+'</td><td>'+esc(m.cls)+'</td><td><input type="text" inputmode="decimal" data-gm="'+i+'" value="'+ea(m.g == null ? "" : m.g)+'" style="width:80px"></td><td>'+(m.g == null ? '' : (m.g < 14 ? '<span class="pill bad">ضعيفة</span>' : '<span class="pill good">جيدة</span>'))+'</td><td><button type="button" class="btn small ghost" data-ga="mdel" data-i="'+i+'">حذف</button></td></tr>'; }).join("")+'</tbody></table>'+
       '<div class="actions"><button type="button" class="btn" data-ga="save">حفظ الدرجات وإرسالها لموجهة الطالبات</button> <button type="button" class="btn ghost" data-ga="lag">إضافة الضعيفات إلى بيان المتأخرات</button></div>' : '')+'</div>';
-    o += '<div class="card"><b>دورياتي المحفوظة</b>'+(GRM.length ? '<table class="pltab" style="margin-top:6px"><thead><tr><th>المادة</th><th>الفصل</th><th>الدوري</th><th>الطالبات</th><th>الضعيفات</th><th>المتحسنات</th><th></th></tr></thead><tbody>'+GRM.map(function(e, i){ return '<tr><td>'+esc(e.sub)+'</td><td>'+esc(e.cl || "")+'</td><td>'+esc(e.lb)+'</td><td>'+arNum(e.rows.length)+'</td><td>'+arNum(e.rows.filter(function(r){ return r.g < 14 && r.g > 1; }).length)+'</td><td>'+arNum(Object.keys(grdImpOf(e.lb, e.sub, e.rows)).length)+'</td><td><button type="button" class="btn small ghost" data-ga="del" data-i="'+i+'">حذف</button></td></tr>'; }).join("")+'</tbody></table>' : '<p class="hint">لم تحفظي أي دوري بعد.</p>')+'</div>';
+    o += '<div class="card"><b>دورياتي المحفوظة</b>'+(GRM.length ? '<table class="pltab" style="margin-top:6px"><thead><tr><th>المادة</th><th>الفصل</th><th>الدوري</th><th>المختبرات</th><th>غير المختبرات</th><th>الضعيفات</th><th>المتحسنات</th><th></th></tr></thead><tbody>'+GRM.map(function(e, i){ return '<tr><td>'+esc(e.sub)+'</td><td>'+esc(e.cl || "")+'</td><td>'+esc(e.lb)+'</td><td>'+arNum(e.rows.filter(function(r){ return r.g > 1; }).length)+'</td><td>'+arNum(grdUntested(e))+'</td><td>'+arNum(e.rows.filter(function(r){ return r.g < 14 && r.g > 1; }).length)+'</td><td>'+arNum(Object.keys(grdImpOf(e.lb, e.sub, e.rows)).length)+'</td><td><button type="button" class="btn small ghost" data-ga="del" data-i="'+i+'">حذف</button></td></tr>'; }).join("")+'</tbody></table>' : '<p class="hint">لم تحفظي أي دوري بعد.</p>')+'</div>';
     el.innerHTML = o;
   }
   async function grdLoadMine(){ var id = myTid(); if(!id || !DB) return; try{ var sn = await DB.doc("lagRows/"+id).get(); GRM = (sn.exists && ((sn.data().gr || {}).ex)) || []; renderGrd(); }catch(e){} }
+  /* غير المختبرات: طالبات الفصل المسجّلات اللواتي لم تُحفظ لهن درجة (غائبات أو ٠/١ أو خانة فارغة) */
+  function grdUntested(e){
+    var tested = (e.rows || []).filter(function(r){ return r.g > 1; }).length;
+    if(e.cl){ var tot = students.filter(function(x){ return x.cls === e.cl; }).length; if(tot) return Math.max(0, tot - tested); }
+    return (e.rows || []).length - tested;
+  }
   /* المتحسنات: مقارنة درجة الدوري بكل الدوريات السابقة المحفوظة في المادة نفسها (الحد ١٤ و٣ درجات) */
   function grdImpOf(lb, sub, rows){
     var gi = GRX.indexOf(lb), pm = {}, out = {}, th = 14;
