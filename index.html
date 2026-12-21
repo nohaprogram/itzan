@@ -1100,7 +1100,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "21/12/2026 - 11:15 م بتوقيت السعودية";
+  var LASTUP = "21/12/2026 - 11:40 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -2564,8 +2564,25 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
         return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0"><b style="flex:1;min-width:140px">'+esc(st.n || "")+'</b><span class="pill '+(done ? "good" : "bad")+'">'+(done ? "أُرسلت الخطة" : "بحاجة إلى إكمال الخطة")+'</span><button type="button" class="btn ghost" data-act="planfor" data-sid="'+esc(id)+'">فتح خطتها</button></div>'; }).join("")+'</div>';
   }
   async function plLoad(){ var id = myTid(); if(!id || !DB) return; try{ var sn = await DB.doc("lagRows/"+id).get(); if(sn.exists){ var pl = sn.data().pls || {}; Object.keys(pl).forEach(function(k){ MYPL[k] = 1; }); renderPlan(); } }catch(e){} }
+  /* تعبئة الخطة من استمارة أحوال الطالبة (للموجهة فقط؛ لا تُستبدل قيمة مكتوبة) */
+  function planFromAh(p){
+    var note = "";
+    if(!isCounselor || !p.sid || p._ah === p.sid) return note;
+    if(p._ahv){ if(p.soc === p._ahv.soc) p.soc = ""; if(p.guardian === p._ahv.g) p.guardian = ""; p._ahv = null; p._ah = ""; }
+    try{ if(!AHS.length && AHR.length) ahBuild(); }catch(e){}
+    var x = null, i, st = stu(p.sid);
+    for(i = 0; i < AHS.length; i++){ if(AHS[i].s && String(AHS[i].s.id) === String(p.sid)){ x = AHS[i]; break; } }
+    if(!x && st){ var nn = nrm(st.n); for(i = 0; i < AHS.length; i++){ if(nrm(ahName(AHS[i])) === nn){ x = AHS[i]; break; } } }
+    if(!x) return note;
+    p._ah = p.sid;
+    var lv = ahF(x.d, "livew"), gr = ahF(x.d, "grel");
+    if(!p.soc && lv) p.soc = lv === "مع الوالدين" ? "1" : (lv === "مع الوالد فقط" || lv === "مع الوالدة فقط") ? "2" : "3";
+    if(!p.guardian && gr) p.guardian = gr;
+    p._ahv = {soc:p.soc, g:p.guardian};
+    return note;
+  }
   function renderPlan(){
-    var p = S.p, s = stu(p.sid), h = planRemind();
+    var p = S.p, s = stu(p.sid), h = planRemind(); planFromAh(p);
     h += '<div class="pcard"><h3>١. بيانات الطالبة</h3><label for="pS">الطالبة'+stuSelect("pS","p.sid",p.sid)+'</label>'+
       (s ? '<div class="chips"><span class="chip">'+ea(GR[s.g])+'</span><span class="chip">الفصل '+ea(s.cls)+'</span></div>' : '')+
       '<div class="row">'+inp("pY","p.year","العام الدراسي (هجري)",p.year,"مثال: 1448")+inp("pG","p.guardian","المسؤول عن متابعة الطالبة",p.guardian,"مثال: الأم")+'</div>'+
