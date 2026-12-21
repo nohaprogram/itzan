@@ -1092,7 +1092,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "21/12/2026 - 09:00 م بتوقيت السعودية";
+  var LASTUP = "21/12/2026 - 09:15 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3707,7 +3707,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     });
   }
   /* درجات الدوريات: رفع المعلمة من Excel، والموجهة ترى الضعيفات والمتحسنات */
-  var GRX = ["الأول","الثاني","الثالث","الرابع"], GRP = {sub:null, ex:"الأول", mx:"", col:-1, rows:null, shape:null, fn:"", man:[], img:""}, GRM = [];
+  var GRX = ["الأول","الثاني","الثالث","الرابع"], GRP = {sub:null, ex:"الأول", cl:"", mx:"", col:-1, rows:null, shape:null, fn:"", man:[], img:""}, GRM = [];
   function grdNum(v){ v = String(v == null ? "" : v).replace(/[٠-٩]/g, function(d){ return d.charCodeAt(0) - 1632; }).replace(/٫/g, ".").replace(/[^\d.]/g, ""); return v === "" || isNaN(+v) ? null : +v; }
   async function grdRead(file){
     var nm = file.name.toLowerCase(), rows;
@@ -3757,6 +3757,12 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       var tot = x.cols.filter(function(c){ return /مجموع/.test(s.h[c] || ""); })[0], col = tot != null ? tot : x.cols.filter(function(c){ return s.gc.indexOf(c) >= 0; })[0];
       return {n:x.n, col:col, base:x.cols[0], mx:grdNum(x.mx) || ""}; }).filter(function(x){ return x.col != null; });
   }
+  function grdClasses(){ var m = {}, l = []; students.forEach(function(x){ if(x.cls && !m[x.cls]){ m[x.cls] = 1; l.push({c:x.cls, g:x.g || 9}); } });
+    return l.sort(function(a, b){ return a.g - b.g || a.c.localeCompare(b.c, "ar", {numeric:true}); }).map(function(x){ return x.c; }); }
+  function grdGuessCl(title){ /* «الصف الأول الثانوي · 2» */
+    var m = String(title || "").match(/(الأول|الثاني|الثالث)[^·\-–—]*[·\-–—]\s*([0-9٠-٩]+)/); if(!m) return "";
+    var g = {"الأول":1, "الثاني":2, "الثالث":3}[m[1]], n = String(lat(m[2])), c = students.filter(function(x){ return +x.g === g && x.cls && new RegExp("(^|\\D)"+n+"$").test(lat(x.cls)); }).map(function(x){ return x.cls; });
+    c = c.filter(function(v, i){ return c.indexOf(v) === i; }); return c.length === 1 ? c[0] : ""; }
   function grdRows(){
     var s = GRP.shape, fr = (!s || GRP.col < 0) ? [] : grdFileRows(s);
     GRP.man.forEach(function(m){ if(m.g == null) return; fr = fr.filter(function(r){ return r.sid !== m.sid; }); fr.push({n:m.n, g:m.g, sid:m.sid, cls:m.cls, sn:m.n}); });
@@ -3764,7 +3770,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     return fr;
   }
   function grdFileRows(s){
-    return s.data.map(function(r){ var n = (r[s.nc] || "").trim(), g = grdNum(r[GRP.col]); if(!n || g === null) return null; var st = msgFind(n); return {n:n, g:g, sid:st ? st.id : "", cls:st ? (st.cls || "") : "", sn:st ? st.n : ""}; }).filter(Boolean);
+    return s.data.map(function(r){ var n = (r[s.nc] || "").trim(), g = grdNum(r[GRP.col]); if(!n || g === null) return null; var st = msgFind(n), oth = !!(st && GRP.cl && st.cls !== GRP.cl); if(oth) st = null; return {n:n, g:g, sid:st ? st.id : "", cls:st ? (st.cls || "") : "", sn:st ? st.n : "", oth:oth}; }).filter(Boolean);
   }
   function grdCol(i){ var h = GRP.shape.h[i]; return h || ("عمود " + (i + 1)); }
   function renderGrd(){
@@ -3772,6 +3778,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var sub = GRP.sub == null ? (S.T.subject || "") : GRP.sub, o = '<div class="card form"><b>رفع درجات دوري من ملف Excel</b>'+
       '<p class="hint" style="margin:4px 0 8px">ملف فيه عمود لأسماء الطالبات وعمود للدرجة (xlsx أو csv). الطالبة التي درجتها <b>أقل من ١٤</b> تُعدّ ضعيفة، وتظهر عند موجهة الطالبات تلقائيًا بعد الحفظ، وتُسقَط مباشرة في «بيان المتأخرات»، وتُسقَط المتحسنات (مقارنةً بدوريك السابق في المادة نفسها) في «المتفوقات والمتحسنات».</p>'+
       '<div class="row"><label>المادة<input type="text" data-gf="sub" value="'+ea(sub)+'" placeholder="مثال: الرياضيات"></label>'+
+      '<label>الصف والفصل<select data-gf="cl"><option value="">— اختاري —</option>'+grdClasses().map(function(c){ return '<option'+(c === GRP.cl ? ' selected' : '')+'>'+ea(c)+'</option>'; }).join("")+'</select></label>'+
       '<label>الدوري<select data-gf="ex">'+GRX.map(function(t){ return '<option'+(t === GRP.ex ? ' selected' : '')+'>'+t+'</option>'; }).join("")+'</select></label>'+
       '<label>الدرجة الكاملة للدوري<input type="text" inputmode="decimal" data-gf="mx" value="'+ea(GRP.mx)+'" placeholder="مثال: 20"></label></div>'+
       '<label style="display:block;margin-top:8px">ملف الدرجات<input type="file" id="gFile" accept=".xlsx,.csv,.txt"></label></div>';
@@ -3781,7 +3788,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       o += '<div class="card"><div class="row"><label>عمود الدرجة<select data-gf="col">'+s.gc.map(function(i){ return '<option value="'+i+'"'+(i === GRP.col ? ' selected' : '')+'>'+ea(grdCol(i))+'</option>'; }).join("")+'</select></label></div>'+
         '<p class="hint">'+ea(GRP.fn)+' — '+arNum(rs.length)+' طالبة، منها <b style="color:#b4231f">'+arNum(weak.length)+' ضعيفة</b>'+(un.length ? '، و'+arNum(un.length)+' لم تُطابق قائمة الطالبات (لن تُحفظ)' : '')+'.</p>'+
         '<div class="scroll" style="max-height:320px"><table class="pltab"><thead><tr><th>الاسم في الملف</th><th>الطالبة</th><th>الدرجة</th><th>الحالة</th></tr></thead><tbody>'+
-        rs.map(function(r){ return '<tr><td>'+esc(r.n)+'</td><td>'+(r.sid ? esc(r.sn)+' <small class="hint">'+esc(r.cls)+'</small>' : '<span class="pill warn">غير مطابقة</span>')+'</td><td>'+arNum(r.g)+'</td><td>'+(r.g < 14 ? '<span class="pill bad">ضعيفة</span>' : '<span class="pill good">جيدة</span>')+'</td></tr>'; }).join("")+'</tbody></table></div>'+
+        rs.map(function(r){ return '<tr><td>'+esc(r.n)+'</td><td>'+(r.sid ? esc(r.sn)+' <small class="hint">'+esc(r.cls)+'</small>' : '<span class="pill warn">'+(r.oth ? 'من فصل آخر' : 'غير مطابقة')+'</span>')+'</td><td>'+arNum(r.g)+'</td><td>'+(r.g < 14 ? '<span class="pill bad">ضعيفة</span>' : '<span class="pill good">جيدة</span>')+'</td></tr>'; }).join("")+'</tbody></table></div>'+
         (grdGroups(s).length > 1 ? '<div class="card" style="background:#f6efe9"><b>الملف فيه '+arNum(grdGroups(s).length)+' دوريات</b><p class="hint" style="margin:4px 0 8px">يمكنني حفظها كلها دفعة واحدة بالترتيب (الأول فالثاني…) لتُقارَن المتحسنات بكل الدوريات السابقة. تُؤخذ درجة «المجموع» لكل دوري (الدرجة مع الإضافية) إن وُجدت، وما زاد عن الدرجة الكاملة يُسجَّل بالدرجة الكاملة (٢٠)، وتُتجاهل الطالبة التي درجتها صفر أو فارغة أو درجة واحدة فأقل في دوري ما لأنها غالبًا غائبة عنه (الدرجة المنخفضة جدًا قد تكون إضافية فقط).</p><button type="button" class="btn" data-ga="all">حفظ كل الدوريات من الملف</button></div>' : '')+
         '<div class="actions"><button type="button" class="btn" data-ga="save">حفظ الدرجات وإرسالها لموجهة الطالبات</button> <button type="button" class="btn ghost" data-ga="lag">إضافة الضعيفات إلى بيان المتأخرات</button></div></div>';
     }
@@ -3805,9 +3812,10 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var sub = (GRP.sub == null ? S.T.subject : GRP.sub) || "", mx = grdNum(GRP.mx), ok = (GRP.rows || []).filter(function(r){ return r.sid; });
     if(!myTid()){ toast("الحفظ متاح للمعلمة بعد دخولها بكودها"); return; }
     if(!sub.trim()){ toast("اكتبي المادة"); return; }
+    if(!GRP.cl){ toast("اختاري الصف والفصل أولًا"); return; }
     if(!mx){ toast("اكتبي الدرجة الكاملة للدوري"); return; }
     if(!ok.length){ toast("لا توجد طالبات مطابقات"); return; }
-    var e = {lb:GRP.ex, sub:sub.trim(), mx:mx, at:Date.now(), tid:myTid(), t:S.T.teacher || "", rows:ok.map(function(r){ return {sid:r.sid, n:r.sn, cls:r.cls, g:r.g}; })}; e.cl = grdCl(e.rows);
+    var e = {lb:GRP.ex, sub:sub.trim(), mx:mx, at:Date.now(), tid:myTid(), t:S.T.teacher || "", rows:ok.map(function(r){ return {sid:r.sid, n:r.sn, cls:r.cls, g:r.g}; })}; e.cl = GRP.cl || grdCl(e.rows);
     var prevE = [];
     try{
       await shareMerge(function(cur){ var ex = ((cur.gr || {}).ex || []).filter(function(x){ return !grdSame(x, e); });
@@ -4513,7 +4521,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       var f = e.target;
       if(f.id === "gFile"){ var fl = f.files && f.files[0]; if(!fl) return;
         try{ var rows = await grdRead(fl); if(rows.length < 2){ toast("الملف فارغ أو غير مقروء"); return; }
-          GRP.shape = grdShape(rows); GRP.fn = fl.name; GRP.col = GRP.shape.gc.length ? GRP.shape.gc[GRP.shape.gc.length - 1] : -1;
+          GRP.shape = grdShape(rows); GRP.fn = fl.name; var gcl = grdGuessCl((rows[0] || [])[0] || fl.name); if(gcl) GRP.cl = gcl; GRP.col = GRP.shape.gc.length ? GRP.shape.gc[GRP.shape.gc.length - 1] : -1;
           if(GRP.shape.nc < 0 || GRP.col < 0){ toast("لم أجد عمود الأسماء أو الدرجات في الملف"); GRP.shape = null; }
         }catch(x){ toast("تعذّرت قراءة الملف. احفظيه بصيغة xlsx أو csv"); GRP.shape = null; }
         renderGrd(); return; }
@@ -4537,6 +4545,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       if(b.dataset.ga === "mdel"){ GRP.man.splice(+b.dataset.i, 1); renderGrd(); return; }
       if(b.dataset.ga === "save"){ grdSave(); return; }
       if(b.dataset.ga === "all"){
+        if(!GRP.cl){ toast("اختاري الصف والفصل أولًا"); return; }
         var gg = grdGroups(GRP.shape), keep = {ex:GRP.ex, col:GRP.col, mx:GRP.mx}; b.disabled = true;
         for(var gi2 = 0; gi2 < gg.length; gi2++){ GRP.ex = GRX[gg[gi2].n - 1]; GRP.col = gg[gi2].col; GRP.mx = gg[gi2].mx || GRP.mx; var absn = {}; GRP.shape.data.forEach(function(r){ var bv = grdNum(r[gg[gi2].base]); if(bv === 0 || bv === null) absn[(r[GRP.shape.nc] || "").trim()] = 1; });
           GRP.rows = grdRows().filter(function(r){ return r.g > 1 && !absn[(r.n || "").trim()]; }); await grdSave(); }
