@@ -1092,7 +1092,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "21/12/2026 - 09:15 م بتوقيت السعودية";
+  var LASTUP = "21/12/2026 - 09:30 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3776,7 +3776,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   function renderGrd(){
     var el = $("#tfGrd"); if(!el) return;
     var sub = GRP.sub == null ? (S.T.subject || "") : GRP.sub, o = '<div class="card form"><b>رفع درجات دوري من ملف Excel</b>'+
-      '<p class="hint" style="margin:4px 0 8px">ملف فيه عمود لأسماء الطالبات وعمود للدرجة (xlsx أو csv). الطالبة التي درجتها <b>أقل من ١٤</b> تُعدّ ضعيفة، وتظهر عند موجهة الطالبات تلقائيًا بعد الحفظ، وتُسقَط مباشرة في «بيان المتأخرات»، وتُسقَط المتحسنات (مقارنةً بدوريك السابق في المادة نفسها) في «المتفوقات والمتحسنات».</p>'+
+      '<p class="hint" style="margin:4px 0 8px">ملف فيه عمود لأسماء الطالبات وعمود للدرجة (xlsx أو csv). الطالبة التي درجتها <b>أقل من ١٤</b> تُعدّ ضعيفة (ومن درجتها ٠ أو ١ «لم تختبر»)، وتظهر عند موجهة الطالبات تلقائيًا بعد الحفظ، وتُسقَط مباشرة في «بيان المتأخرات»، وتُسقَط المتحسنات (مقارنةً بدوريك السابق في المادة نفسها) في «المتفوقات والمتحسنات».</p>'+
       '<div class="row"><label>المادة<input type="text" data-gf="sub" value="'+ea(sub)+'" placeholder="مثال: الرياضيات"></label>'+
       '<label>الصف والفصل<select data-gf="cl"><option value="">— اختاري —</option>'+grdClasses().map(function(c){ return '<option'+(c === GRP.cl ? ' selected' : '')+'>'+ea(c)+'</option>'; }).join("")+'</select></label>'+
       '<label>الدوري<select data-gf="ex">'+GRX.map(function(t){ return '<option'+(t === GRP.ex ? ' selected' : '')+'>'+t+'</option>'; }).join("")+'</select></label>'+
@@ -3784,12 +3784,12 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       '<label style="display:block;margin-top:8px">ملف الدرجات<input type="file" id="gFile" accept=".xlsx,.csv,.txt"></label></div>';
     GRP.rows = grdRows();
     if(GRP.shape){
-      var s = GRP.shape, rs = GRP.rows, weak = rs.filter(function(r){ return r.g < 14; }), un = rs.filter(function(r){ return !r.sid; });
+      var s = GRP.shape, rs = GRP.rows, weak = rs.filter(function(r){ return r.g < 14 && r.g > 1; }), nt = rs.filter(function(r){ return r.g <= 1; }), un = rs.filter(function(r){ return !r.sid; });
       o += '<div class="card"><div class="row"><label>عمود الدرجة<select data-gf="col">'+s.gc.map(function(i){ return '<option value="'+i+'"'+(i === GRP.col ? ' selected' : '')+'>'+ea(grdCol(i))+'</option>'; }).join("")+'</select></label></div>'+
-        '<p class="hint">'+ea(GRP.fn)+' — '+arNum(rs.length)+' طالبة، منها <b style="color:#b4231f">'+arNum(weak.length)+' ضعيفة</b>'+(un.length ? '، و'+arNum(un.length)+' لم تُطابق قائمة الطالبات (لن تُحفظ)' : '')+'.</p>'+
+        '<p class="hint">'+ea(GRP.fn)+' — '+arNum(rs.length)+' طالبة، منها <b style="color:#b4231f">'+arNum(weak.length)+' ضعيفة</b>'+(un.length ? '، و'+arNum(un.length)+' لم تُطابق قائمة الطالبات (لن تُحفظ)' : '')+(nt.length ? '، و'+arNum(nt.length)+' لم تختبر (الدرجة ٠ أو ١، لا تُعدّ ضعيفة ولا تُحفظ)' : '')+'.</p>'+
         '<div class="scroll" style="max-height:320px"><table class="pltab"><thead><tr><th>الاسم في الملف</th><th>الطالبة</th><th>الدرجة</th><th>الحالة</th></tr></thead><tbody>'+
-        rs.map(function(r){ return '<tr><td>'+esc(r.n)+'</td><td>'+(r.sid ? esc(r.sn)+' <small class="hint">'+esc(r.cls)+'</small>' : '<span class="pill warn">'+(r.oth ? 'من فصل آخر' : 'غير مطابقة')+'</span>')+'</td><td>'+arNum(r.g)+'</td><td>'+(r.g < 14 ? '<span class="pill bad">ضعيفة</span>' : '<span class="pill good">جيدة</span>')+'</td></tr>'; }).join("")+'</tbody></table></div>'+
-        (grdGroups(s).length > 1 ? '<div class="card" style="background:#f6efe9"><b>الملف فيه '+arNum(grdGroups(s).length)+' دوريات</b><p class="hint" style="margin:4px 0 8px">يمكنني حفظها كلها دفعة واحدة بالترتيب (الأول فالثاني…) لتُقارَن المتحسنات بكل الدوريات السابقة. تُؤخذ درجة «المجموع» لكل دوري (الدرجة مع الإضافية) إن وُجدت، وما زاد عن الدرجة الكاملة يُسجَّل بالدرجة الكاملة (٢٠)، وتُتجاهل الطالبة التي درجتها صفر أو فارغة أو درجة واحدة فأقل في دوري ما لأنها غالبًا غائبة عنه (الدرجة المنخفضة جدًا قد تكون إضافية فقط).</p><button type="button" class="btn" data-ga="all">حفظ كل الدوريات من الملف</button></div>' : '')+
+        rs.map(function(r){ return '<tr><td>'+esc(r.n)+'</td><td>'+(r.sid ? esc(r.sn)+' <small class="hint">'+esc(r.cls)+'</small>' : '<span class="pill warn">'+(r.oth ? 'من فصل آخر' : 'غير مطابقة')+'</span>')+'</td><td>'+arNum(r.g)+'</td><td>'+(r.g <= 1 ? '<span class="pill warn">لم تختبر</span>' : r.g < 14 ? '<span class="pill bad">ضعيفة</span>' : '<span class="pill good">جيدة</span>')+'</td></tr>'; }).join("")+'</tbody></table></div>'+
+        (grdGroups(s).length > 1 ? '<div class="card" style="background:#f6efe9"><b>الملف فيه '+arNum(grdGroups(s).length)+' دوريات</b><p class="hint" style="margin:4px 0 8px">يمكنني حفظها كلها دفعة واحدة بالترتيب (الأول فالثاني…) لتُقارَن المتحسنات بكل الدوريات السابقة. تُؤخذ درجة «المجموع» لكل دوري (الدرجة مع الإضافية) إن وُجدت، وما زاد عن الدرجة الكاملة يُسجَّل بالدرجة الكاملة (٢٠)، والطالبة التي درجتها ٠ أو ١ أو فارغة في دوري ما تُسجَّل «لم تختبر» ولا تُعدّ ضعيفة.</p><button type="button" class="btn" data-ga="all">حفظ كل الدوريات من الملف</button></div>' : '')+
         '<div class="actions"><button type="button" class="btn" data-ga="save">حفظ الدرجات وإرسالها لموجهة الطالبات</button> <button type="button" class="btn ghost" data-ga="lag">إضافة الضعيفات إلى بيان المتأخرات</button></div></div>';
     }
     o += '<div class="card"><b>أو أدخلي الدرجات يدويًا</b><p class="hint" style="margin:4px 0 8px">اكتبي بداية اسم الطالبة فتظهر الأسماء، اختاري الطالبة ثم اكتبي درجتها. يمكنك أيضًا إرفاق صورة كشف الدرجات لتنظري إليها وأنتِ تُدخلين (الصورة تُعرض لك فقط ولا تُحفظ).</p>'+
@@ -3809,7 +3809,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     return !x.cl && (x.rows || []).some(function(r){ return e.rows.some(function(q){ return q.sid === r.sid; }); }); /* سجل قديم بلا فصل يتقاطع مع الجديد */
   }
   async function grdSave(){
-    var sub = (GRP.sub == null ? S.T.subject : GRP.sub) || "", mx = grdNum(GRP.mx), ok = (GRP.rows || []).filter(function(r){ return r.sid; });
+    var sub = (GRP.sub == null ? S.T.subject : GRP.sub) || "", mx = grdNum(GRP.mx), ok = (GRP.rows || []).filter(function(r){ return r.sid && r.g > 1; });
     if(!myTid()){ toast("الحفظ متاح للمعلمة بعد دخولها بكودها"); return; }
     if(!sub.trim()){ toast("اكتبي المادة"); return; }
     if(!GRP.cl){ toast("اختاري الصف والفصل أولًا"); return; }
@@ -4551,7 +4551,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
           GRP.rows = grdRows().filter(function(r){ return r.g > 1 && !absn[(r.n || "").trim()]; }); await grdSave(); }
         GRP.ex = keep.ex; GRP.col = keep.col; GRP.mx = keep.mx; renderGrd(); return; }
       if(b.dataset.ga === "lag"){
-        var added = 0; (GRP.rows || []).filter(function(r){ return r.sid && r.g < 14; }).forEach(function(r){
+        var added = 0; (GRP.rows || []).filter(function(r){ return r.sid && r.g < 14 && r.g > 1; }).forEach(function(r){
           if(!S.h.lag.some(function(x){ return x.sid === r.sid; })){ S.h.lag.push({sid:r.sid, grade:String(r.g), rs:"", act:""}); added++; } });
         tfRedrawAll(); toast(added ? "أُضيفت "+arNum(added)+" طالبة إلى بيان المتأخرات" : "لا توجد ضعيفات جديدة لإضافتها"); return; }
       if(b.dataset.ga === "del"){ var ex = GRM[+b.dataset.i]; if(!ex) return;
