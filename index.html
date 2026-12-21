@@ -363,6 +363,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 <script src="/backend.js"></script>
 <script src="/evals.js"></script>
 <script src="/ahw.js"></script>
+<script src="/ana.js"></script>
 <script src="/jszip.min.js"></script>
 
 <header class="top">
@@ -563,6 +564,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   <div id="d-grd" hidden>
     <h3 class="section-title">درجات الدوريات — حسب المعلمة <span class="pill warn">سرّي</span></h3>
     <p class="hint" id="grdInfo"></p>
+    <div id="anaC"></div>
     <div class="card scroll" id="grdTchBox"><table class="pltab" id="grdTch"></table></div>
     <div id="grdDet" hidden>
     <div class="actions" style="margin-top:14px"><button type="button" class="btn ghost" id="grdBack">← رجوع لقائمة المعلمات</button> <b id="grdTName" style="margin-inline-start:10px"></b></div>
@@ -1100,7 +1102,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "22/12/2026 - 01:10 ص بتوقيت السعودية";
+  var LASTUP = "22/12/2026 - 01:45 ص بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3823,6 +3825,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       (GRP.man.length ? '<table class="pltab" style="margin-top:8px"><thead><tr><th>الطالبة</th><th>الفصل</th><th>الدرجة</th><th>الحالة</th><th></th></tr></thead><tbody>'+GRP.man.map(function(m, i){ return '<tr><td>'+esc(m.n)+'</td><td>'+esc(m.cls)+'</td><td><input type="text" inputmode="decimal" data-gm="'+i+'" value="'+ea(m.g == null ? "" : m.g)+'" style="width:80px"></td><td>'+(m.g == null ? '' : (m.g <= 13 ? '<span class="pill bad">ضعيفة</span>' : '<span class="pill good">جيدة</span>'))+'</td><td><button type="button" class="btn small ghost" data-ga="mdel" data-i="'+i+'">حذف</button></td></tr>'; }).join("")+'</tbody></table>'+
       '<div class="actions"><button type="button" class="btn" data-ga="save">حفظ الدرجات وإرسالها لموجهة الطالبات</button> <button type="button" class="btn ghost" data-ga="lag">إضافة الضعيفات إلى بيان المتأخرات</button></div>' : '')+'</div>';
     o += '<div class="card"><b>دورياتي المحفوظة</b>'+(GRM.length ? '<table class="pltab" style="margin-top:6px"><thead><tr><th>المادة</th><th>الفصل</th><th>الدوري</th><th>المختبرات</th><th>غير المختبرات</th><th>الضعيفات</th><th>المتحسنات</th><th></th></tr></thead><tbody>'+GRM.map(function(e, i){ return '<tr><td>'+esc(e.sub)+'</td><td>'+esc(e.cl || "")+'</td><td>'+esc(e.lb)+'</td><td>'+arNum(e.rows.filter(function(r){ return r.g > 1; }).length)+'</td><td>'+arNum(grdUntested(e))+'</td><td>'+arNum(e.rows.filter(function(r){ return r.g <= 13 && r.g > 1; }).length)+'</td><td>'+arNum(Object.keys(grdImpOf(e.lb, e.sub, e.rows)).length)+'</td><td><button type="button" class="btn small ghost" data-ga="cpm" data-i="'+i+'">نسخ لمؤشر</button> <button type="button" class="btn small ghost" data-ga="del" data-i="'+i+'">حذف</button></td></tr>'; }).join("")+'</tbody></table><p class="hint">«نسخ لمؤشر»: ينسخ درجات المختبرات فقط (بلا أسماء) عمودًا واحدًا. في مؤشر اضغطي أول خانة في عمود هذا الفصل والصقي (Ctrl+V). غير المختبرات أدخلي عددهن في خانتهن بمؤشر.</p>' : '<p class="hint">لم تحفظي أي دوري بعد.</p>')+'</div>';
+    o += anaHtml("anaT");
     el.innerHTML = o;
   }
   async function grdLoadMine(){ var id = myTid(); if(!id || !DB) return; try{ var sn = await DB.doc("lagRows/"+id).get(); GRM = (sn.exists && ((sn.data().gr || {}).ex)) || []; renderGrd(); }catch(e){} }
@@ -3898,6 +3901,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     return {w:w, i:im, skip:skip};
   }
   /* واجهة الموجهة */
+  setTimeout(function(){ var c = $("#anaC"); if(c && !c.innerHTML) c.innerHTML = anaHtml("anaC"); }, 0);
   function grdSeries(){
     var m = {}, tn = {};
     LAGS.forEach(function(d){ ((d.gr || {}).ex || []).forEach(function(e){ (e.rows || []).forEach(function(r){
@@ -3906,6 +3910,32 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       o.list.push({lb:e.lb, ord:GRX.indexOf(e.lb), at:e.at || 0, g:r.g, mx:e.mx}); }); }); });
     return Object.keys(m).map(function(k){ var o = m[k]; o.list.sort(function(a, b){ return (a.ord - b.ord) || (a.at - b.at); }); return o; });
   }
+
+  /* ---------- بيان تحليل نتائج الطالبات (نموذج المدرسة، نفس مؤشر) ---------- */
+  function anaHtml(id){
+    return '<div class="card form" data-ana-box="'+id+'"><b>بيان تحليل نتائج الطالبات (نموذج المدرسة)</b><p class="hint" style="margin:4px 0 8px">يُعبَّأ من الدرجات المحفوظة في اتزان، بنفس مؤشرات مؤشر. المواد تُجمع في عمود واحد ولو تعددت المعلمات والفصول.</p>'+
+      '<div class="row"><label>الصف <select id="'+id+'G"><option value="1">أول ثانوي</option><option value="2">ثاني ثانوي</option><option value="3">ثالث ثانوي</option></select></label>'+
+      '<label>الدوري <select id="'+id+'L">'+GRX.map(function(x){ return '<option>'+x+'</option>'; }).join("")+'</select></label>'+
+      '<label>الفصل الدراسي <select id="'+id+'T"><option value="1">الأول</option><option value="2">الثاني</option></select></label>'+
+      '<label>العام (هجري) <input type="text" inputmode="numeric" id="'+id+'Y" value="1448" style="width:80px"></label>'+
+      '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="'+id+'F"> اختبار نهائي (من ٤٠)</label></div>'+
+      '<div class="actions"><button type="button" class="btn ghost" data-ana="prev" data-id="'+id+'">معاينة</button> <button type="button" class="btn" data-ana="word" data-id="'+id+'">تنزيل نموذج المدرسة (Word)</button></div><div id="'+id+'R"></div></div>';
+  }
+  function anaExams(id){
+    if(id === "anaC"){ var o = []; LAGS.forEach(function(d){ ((d.gr || {}).ex || []).forEach(function(e){ var c = Object.assign({}, e); if(!c.t) c.t = d.n || ""; o.push(c); }); }); return o; }
+    return GRM.slice();
+  }
+  document.addEventListener("click", async function(e){
+    var b = e.target && e.target.closest && e.target.closest("[data-ana]"); if(!b) return;
+    var id = b.dataset.id, g = +$("#"+id+"G").value, lb = $("#"+id+"L").value, cols = ANA.build(anaExams(id), g, lb, students);
+    if(b.dataset.ana === "prev"){ $("#"+id+"R").innerHTML = ANA.table(cols); return; }
+    if(!cols.length){ toast("لا توجد درجات محفوظة لهذا الصف والدوري"); return; }
+    try{
+      var fin = $("#"+id+"F").checked, fm = fin ? 40 : 20; cols.forEach(function(d){ d.fm = d.fm || fm; });
+      var blob = await ANA.word(cols, {final:fin, term:+$("#"+id+"T").value, grade:g, year:($("#"+id+"Y").value || "1448").replace(/\D/g, "") || "1448"});
+      await repSave("بيان تحليل نتائج "+ANA.GN[g]+" - الدوري "+lb+".docx", blob); toast("تم تنزيل البيان"); audit("تنزيل", "بيان تحليل نتائج");
+    }catch(er){ toast("تعذّر إنشاء البيان"); }
+  });
   var GRSEL = {};
   var GRT = "";
   /* تجميع الصفوف بالصف والفصل: عنوان لكل فصل ثم طالباته */
