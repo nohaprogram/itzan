@@ -1092,7 +1092,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "21/12/2026 - 08:45 م بتوقيت السعودية";
+  var LASTUP = "21/12/2026 - 09:00 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3790,20 +3790,27 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       '<input type="search" id="gQ" placeholder="اكتبي بداية اسم الطالبة…" autocomplete="off" style="max-width:320px"><div class="chips" id="gQR" style="margin-top:6px"></div>'+
       (GRP.man.length ? '<table class="pltab" style="margin-top:8px"><thead><tr><th>الطالبة</th><th>الفصل</th><th>الدرجة</th><th>الحالة</th><th></th></tr></thead><tbody>'+GRP.man.map(function(m, i){ return '<tr><td>'+esc(m.n)+'</td><td>'+esc(m.cls)+'</td><td><input type="text" inputmode="decimal" data-gm="'+i+'" value="'+ea(m.g == null ? "" : m.g)+'" style="width:80px"></td><td>'+(m.g == null ? '' : (m.g < 14 ? '<span class="pill bad">ضعيفة</span>' : '<span class="pill good">جيدة</span>'))+'</td><td><button type="button" class="btn small ghost" data-ga="mdel" data-i="'+i+'">حذف</button></td></tr>'; }).join("")+'</tbody></table>'+
       '<div class="actions"><button type="button" class="btn" data-ga="save">حفظ الدرجات وإرسالها لموجهة الطالبات</button> <button type="button" class="btn ghost" data-ga="lag">إضافة الضعيفات إلى بيان المتأخرات</button></div>' : '')+'</div>';
-    o += '<div class="card"><b>دورياتي المحفوظة</b>'+(GRM.length ? '<table class="pltab" style="margin-top:6px"><thead><tr><th>المادة</th><th>الدوري</th><th>الطالبات</th><th>الضعيفات</th><th></th></tr></thead><tbody>'+GRM.map(function(e, i){ return '<tr><td>'+esc(e.sub)+'</td><td>'+esc(e.lb)+'</td><td>'+arNum(e.rows.length)+'</td><td>'+arNum(e.rows.filter(function(r){ return r.g < 14; }).length)+'</td><td><button type="button" class="btn small ghost" data-ga="del" data-i="'+i+'">حذف</button></td></tr>'; }).join("")+'</tbody></table>' : '<p class="hint">لم تحفظي أي دوري بعد.</p>')+'</div>';
+    o += '<div class="card"><b>دورياتي المحفوظة</b>'+(GRM.length ? '<table class="pltab" style="margin-top:6px"><thead><tr><th>المادة</th><th>الفصل</th><th>الدوري</th><th>الطالبات</th><th>الضعيفات</th><th></th></tr></thead><tbody>'+GRM.map(function(e, i){ return '<tr><td>'+esc(e.sub)+'</td><td>'+esc(e.cl || "")+'</td><td>'+esc(e.lb)+'</td><td>'+arNum(e.rows.length)+'</td><td>'+arNum(e.rows.filter(function(r){ return r.g < 14; }).length)+'</td><td><button type="button" class="btn small ghost" data-ga="del" data-i="'+i+'">حذف</button></td></tr>'; }).join("")+'</tbody></table>' : '<p class="hint">لم تحفظي أي دوري بعد.</p>')+'</div>';
     el.innerHTML = o;
   }
   async function grdLoadMine(){ var id = myTid(); if(!id || !DB) return; try{ var sn = await DB.doc("lagRows/"+id).get(); GRM = (sn.exists && ((sn.data().gr || {}).ex)) || []; renderGrd(); }catch(e){} }
+  /* الدوري يُحفظ لكل فصل على حدة: المفتاح (الدوري + المادة + الفصل) حتى لا يستبدل فصلٌ فصلًا آخر */
+  function grdCl(rows){ var c = {}, best = "", n = 0; rows.forEach(function(r){ if(r.cls){ c[r.cls] = (c[r.cls] || 0) + 1; if(c[r.cls] > n){ n = c[r.cls]; best = r.cls; } } }); return best; }
+  function grdSame(x, e){
+    if(x.lb !== e.lb || x.sub !== e.sub) return false;
+    if((x.cl || "") === (e.cl || "")) return true;
+    return !x.cl && (x.rows || []).some(function(r){ return e.rows.some(function(q){ return q.sid === r.sid; }); }); /* سجل قديم بلا فصل يتقاطع مع الجديد */
+  }
   async function grdSave(){
     var sub = (GRP.sub == null ? S.T.subject : GRP.sub) || "", mx = grdNum(GRP.mx), ok = (GRP.rows || []).filter(function(r){ return r.sid; });
     if(!myTid()){ toast("الحفظ متاح للمعلمة بعد دخولها بكودها"); return; }
     if(!sub.trim()){ toast("اكتبي المادة"); return; }
     if(!mx){ toast("اكتبي الدرجة الكاملة للدوري"); return; }
     if(!ok.length){ toast("لا توجد طالبات مطابقات"); return; }
-    var e = {lb:GRP.ex, sub:sub.trim(), mx:mx, at:Date.now(), tid:myTid(), t:S.T.teacher || "", rows:ok.map(function(r){ return {sid:r.sid, n:r.sn, cls:r.cls, g:r.g}; })};
+    var e = {lb:GRP.ex, sub:sub.trim(), mx:mx, at:Date.now(), tid:myTid(), t:S.T.teacher || "", rows:ok.map(function(r){ return {sid:r.sid, n:r.sn, cls:r.cls, g:r.g}; })}; e.cl = grdCl(e.rows);
     var prevE = [];
     try{
-      await shareMerge(function(cur){ var ex = ((cur.gr || {}).ex || []).filter(function(x){ return !(x.lb === e.lb && x.sub === e.sub); });
+      await shareMerge(function(cur){ var ex = ((cur.gr || {}).ex || []).filter(function(x){ return !grdSame(x, e); });
         var gi = GRX.indexOf(e.lb);
         prevE = ex.filter(function(x){ return x.sub === e.sub && GRX.indexOf(x.lb) < gi; });
         ex.push(e); GRM = ex; return {gr:{ex:ex}}; });
@@ -3815,7 +3822,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   }
   /* تصنيف تلقائي: الضعيفات إلى «بيان المتأخرات»، والمتحسنات إلى «المتفوقات والمتحسنات» في نماذج المعلمة */
   async function grdAuto(e, prevAll){
-    var th = 14, key = e.lb+"|"+e.sub, gi = GRX.indexOf(e.lb), w = 0, im = 0, skip = 0, cur = {};
+    var th = 14, key = e.lb+"|"+e.sub+"|"+(e.cl || ""), gi = GRX.indexOf(e.lb), w = 0, im = 0, skip = 0, cur = {};
     e.rows.forEach(function(r){ cur[r.sid] = r.g; });
     var pm = {}; /* لكل طالبة: أفضل تحسّن مقارنةً بكل الدوريات السابقة في المادة */
     (prevAll || []).forEach(function(x){ (x.rows || []).forEach(function(r){ var c = cur[r.sid]; if(c == null) return;
@@ -4539,7 +4546,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
           if(!S.h.lag.some(function(x){ return x.sid === r.sid; })){ S.h.lag.push({sid:r.sid, grade:String(r.g), rs:"", act:""}); added++; } });
         tfRedrawAll(); toast(added ? "أُضيفت "+arNum(added)+" طالبة إلى بيان المتأخرات" : "لا توجد ضعيفات جديدة لإضافتها"); return; }
       if(b.dataset.ga === "del"){ var ex = GRM[+b.dataset.i]; if(!ex) return;
-        shareMerge(function(cur){ var l = ((cur.gr || {}).ex || []).filter(function(x){ return !(x.lb === ex.lb && x.sub === ex.sub); }); GRM = l; return {gr:{ex:l}}; }).then(function(){ toast("حُذف الدوري"); renderGrd(); }).catch(function(){ toast("تعذّر الحذف"); }); }
+        shareMerge(function(cur){ var l = ((cur.gr || {}).ex || []).filter(function(x){ return !(x.lb === ex.lb && x.sub === ex.sub && (x.cl || "") === (ex.cl || "")); }); GRM = l; return {gr:{ex:l}}; }).then(function(){ toast("حُذف الدوري"); renderGrd(); }).catch(function(){ toast("تعذّر الحذف"); }); }
     });
     ["#grdG", "#grdC", "#grdS", "#grdE", "#grdT"].forEach(function(q){ var el = $(q); if(el) el.addEventListener("change", function(){ if(q === "#grdG") $("#grdC").value = ""; grdDraw(); }); });
     $("#d-grd").addEventListener("change", function(e){ var c = e.target.closest("[data-gsel]"); if(!c) return; if(c.checked) GRSEL[c.dataset.gsel] = 1; else delete GRSEL[c.dataset.gsel]; grdDraw(); });
