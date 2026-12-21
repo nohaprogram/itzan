@@ -1092,7 +1092,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "21/12/2026 - 09:30 م بتوقيت السعودية";
+  var LASTUP = "21/12/2026 - 09:50 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3824,7 +3824,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
         ex.push(e); GRM = ex; return {gr:{ex:ex}}; });
       audit("إرسال درجات", sub+" — الدوري "+e.lb);
       var au = {w:0, i:0, skip:0};
-      try{ au = await grdAuto(e, prevE); }catch(z){}
+      try{ au = await grdAuto(e, prevE); }catch(z){ try{ console.error(z); }catch(y){} toast("حُفظ الدوري، لكن تعذّر التصنيف التلقائي: "+((z && z.message) || z)); return; }
       toast("حُفظت الدرجات وأُرسلت لموجهة الطالبات"+(au.w || au.i ? " — أُسقطت تلقائيًا: "+arNum(au.w)+" ضعيفة في بيان المتأخرات، و"+arNum(au.i)+" متحسنة في نموذج المتحسنات" : "")); renderGrd(); tfRedrawAll();
     }catch(x){ toast("تعذّر الحفظ، حاولي مرة أخرى"); }
   }
@@ -3861,6 +3861,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   function grdSeries(){
     var m = {}, tn = {};
     LAGS.forEach(function(d){ ((d.gr || {}).ex || []).forEach(function(e){ (e.rows || []).forEach(function(r){
+      if(!(r.g > 1)) return; /* ٠ أو ١ = لم تختبر */
       var k = r.sid + "|" + e.sub, o = m[k] || (m[k] = {sid:r.sid, n:r.n, cls:r.cls, sub:e.sub, t:e.t || d.n || "", tid:e.tid || "", list:[]});
       o.list.push({lb:e.lb, ord:GRX.indexOf(e.lb), at:e.at || 0, g:r.g, mx:e.mx}); }); }); });
     return Object.keys(m).map(function(k){ var o = m[k]; o.list.sort(function(a, b){ return (a.ord - b.ord) || (a.at - b.at); }); return o; });
@@ -3881,10 +3882,10 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       var last = ex ? o.list.filter(function(x){ return x.lb === ex; })[0] : o.list[o.list.length - 1];
       if(last && last.g < th) weak.push({o:o, e:last});
       if(!ex && o.list.length >= 2){
-        var p = o.list[o.list.length - 2], q = o.list[o.list.length - 1], why = [];
-        if(p.g < th && q.g >= th) why.push("خرجت من الضعف");
-        if(q.g - p.g >= 3) why.push("ارتفعت "+arNum(Math.round((q.g - p.g) * 10) / 10)+" درجات");
-        if(why.length) imp.push({o:o, p:p, q:q, why:why, d:q.g - p.g});
+        var q = o.list[o.list.length - 1], bp = null, why = []; /* المقارنة مع كل الدوريات السابقة، ويُعرض أكبر تحسّن */
+        o.list.slice(0, -1).forEach(function(p){ if(((p.g < th && q.g >= th) || q.g - p.g >= 3) && (!bp || q.g - p.g > q.g - bp.g)) bp = p; });
+        if(bp){ if(bp.g < th && q.g >= th) why.push("خرجت من الضعف"); if(q.g - bp.g >= 3) why.push("ارتفعت "+arNum(Math.round((q.g - bp.g) * 10) / 10)+" درجات");
+          imp.push({o:o, p:bp, q:q, why:why, d:q.g - bp.g}); }
       }
     });
     weak.sort(function(a, b){ return a.e.g - b.e.g; }); imp.sort(function(a, b){ return b.d - a.d; });
