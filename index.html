@@ -1092,7 +1092,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "21/12/2026 - 09:15 ص بتوقيت السعودية";
+  var LASTUP = "21/12/2026 - 07:30 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3739,10 +3739,11 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var h = rows[hi] || [], data = rows.slice(hi + 1), n = Math.max.apply(null, rows.map(function(r){ return r.length; }).concat([0])), nc = -1;
     for(i = 0; i < n; i++){ if(/اسم|الطالب/.test(h[i] || "")){ nc = i; break; } }
     if(nc < 0){ var best = 0; for(i = 0; i < n; i++){ var t = data.filter(function(r){ return r[i] && grdNum(r[i]) === null; }).length; if(t > best){ best = t; nc = i; } } }
-    var gc = [];
-    for(i = 0; i < n; i++){ if(i === nc) continue;
+    var gc = [], bad = /فصل|صف|شعبة|هوية|سجل|جوال|رقم|^م$|تسلسل/;
+    for(i = 0; i < n; i++){ if(i === nc || bad.test((h[i] || "").trim())) continue;
       var vals = data.map(function(r){ return grdNum(r[i]); }).filter(function(x){ return x !== null; }), seq = vals.length > 2 && vals.every(function(x, j){ return x === j + 1; });
       if(vals.length >= Math.max(2, data.length / 2) && !seq) gc.push(i); }
+    gc.sort(function(x, y){ var gx = /درجة|الدوري|اختبار|مجموع/.test(h[x] || "") ? 1 : 0, gy = /درجة|الدوري|اختبار|مجموع/.test(h[y] || "") ? 1 : 0; return gx - gy || x - y; });
     return {h:h, data:data, nc:nc, gc:gc};
   }
   function grdRows(){
@@ -3812,7 +3813,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     e.rows.forEach(function(r){
       if(r.g < th){
         var dup = S.h.lag.filter(function(x){ return x.sid === r.sid; })[0];
-        if(dup){ return; }
+        if(dup){ if(dup.auto && dup.auto.split("|")[1] === e.sub){ dup.grade = String(r.g); dup.rs = "درجة الدوري "+e.lb+" أقل من "+th; dup.auto = key; } return; }
         S.h.lag.push({sid:r.sid, subj:e.sub, grade:String(r.g), rs:"درجة الدوري "+e.lb+" أقل من "+th, act:"", auto:key}); w++;
       }
       var p = pm[r.sid];
