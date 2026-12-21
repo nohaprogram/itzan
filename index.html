@@ -1100,7 +1100,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "22/12/2026 - 12:10 ص بتوقيت السعودية";
+  var LASTUP = "22/12/2026 - 12:30 ص بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -4100,11 +4100,11 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var nsel = Object.keys(MSGSEL).length; $("#msgOnly").textContent = "عرض المحددات فقط ("+arNum(nsel)+")";
     $("#msgNote").textContent = "في القائمة "+arNum(rows.length)+" طالبة، برقم أب "+arNum(nf)+" وبرقم أم "+arNum(nm)+". علامة ✓ تُحفظ على هذا الجهاز فقط.";
   }
-  function ahKey(r){ var s = findStu(r.n); return s ? "s" + s.id : "n" + nrm(r.n); }
+  function ahKey(r){ var s = findStu(r.n); if(s) return "s" + s.id; var nk = "n" + nrm(r.n), id = AHM[nk]; return id && students.some(function(x){ return String(x.id) === String(id); }) ? "s" + id : nk; }
   function ahBuild(){
     var m = {}; AHR.slice().sort(function(a, b){ return (a.ts || 0) - (b.ts || 0); }).forEach(function(r){ m[ahKey(r)] = r; });
     AHS = Object.keys(m).map(function(k){
-      var r = m[k], s = findStu(r.n) || (AHM[k] ? students.filter(function(x){ return String(x.id) === String(AHM[k]); })[0] : null);
+      var r = m[k], nk = "n" + nrm(r.n), s = findStu(r.n) || (AHM[nk] ? students.filter(function(x){ return String(x.id) === String(AHM[nk]); })[0] : null);
       return {k:k, r:r, s:s, d:r.d || {}};
     }).sort(function(a, b){ return nrm(a.r.n) < nrm(b.r.n) ? -1 : 1; });
   }
@@ -4128,7 +4128,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     if(!rows.length) return h + '<p class="empty">لا توجد استمارات '+(AHS.length ? 'مطابقة للبحث' : 'بعد. شاركي الرابط أعلاه')+'.</p>';
     h += '<div class="card scroll"><table class="pltab"><thead><tr><th>الطالبة</th><th>الصف</th><th>ولي الأمر</th><th>الجوال</th><th>الحالات</th><th>التاريخ</th><th></th></tr></thead><tbody>'+rows.map(function(x){
       var fix = x.s ? '<span class="pill good">'+esc(x.s.cls)+'</span>' : '<span class="pill warn">غير مطابقة</span><br><select data-ahm="'+esc(x.k)+'"><option value="">ربط يدوي…</option>'+students.filter(function(t){ return !x.r.cls || nrm(t.cls) === nrm(x.r.cls); }).map(function(t){ return '<option value="'+esc(t.id)+'">'+esc(t.n)+'</option>'; }).join("")+'</select>';
-      return '<tr><td><b>'+esc(ahName(x))+'</b><br>'+fix+'</td><td>'+esc(x.s ? x.s.cls : x.r.cls || "")+'</td><td>'+esc(ahF(x.d, "gname"))+'<br><span class="hint">'+esc(ahF(x.d, "grel"))+'</span></td><td>'+ahTel(ahF(x.d, "gtel"))+'</td><td>'+(ahFlagChips(x.d) || '<span class="hint">—</span>')+'</td><td>'+esc(x.r.ts ? new Date(x.r.ts).toLocaleDateString("ar-SA-u-ca-islamic-umalqura") : "")+'</td><td><button class="btn small ghost" type="button" data-ahview="'+esc(x.k)+'">'+(ahOpen[x.k] ? 'إخفاء' : 'عرض')+'</button> <button class="btn small ghost" type="button" data-ahword="'+esc(x.k)+'">Word</button></td></tr>'+
+      return '<tr><td><b>'+esc(ahName(x))+'</b><br>'+fix+'</td><td>'+esc(x.s ? x.s.cls : x.r.cls || "")+'</td><td>'+esc(ahF(x.d, "gname"))+'<br><span class="hint">'+esc(ahF(x.d, "grel"))+'</span></td><td>'+ahTel(ahF(x.d, "gtel"))+'</td><td>'+(ahFlagChips(x.d) || '<span class="hint">—</span>')+'</td><td>'+esc(x.r.ts ? new Date(x.r.ts).toLocaleDateString("ar-SA-u-ca-islamic-umalqura") : "")+'</td><td><button class="btn small ghost" type="button" data-ahview="'+esc(x.k)+'">'+(ahOpen[x.k] ? 'إخفاء' : 'عرض')+'</button> <button class="btn small ghost" type="button" data-ahword="'+esc(x.k)+'">Word</button> '+(isCounselor ? (ahDelK === x.k ? '<button class="btn small" type="button" data-ahdelok="'+esc(x.k)+'">تأكيد الحذف</button> <button class="btn small ghost" type="button" data-ahdelno="1">إلغاء</button>' : '<button class="btn small ghost" type="button" data-ahdel="'+esc(x.k)+'">حذف</button>') : '')+'</td></tr>'+
         (ahOpen[x.k] ? '<tr><td colspan="7">'+ahDetail(x)+'</td></tr>' : '');
     }).join("")+'</tbody></table></div>';
     return h;
@@ -4189,7 +4189,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   }
 
   /* ---------- رفع أحوال الطالبات من ملف Excel (سرّي للموجهة؛ لا تُستورد أرقام الهوية ولا الجوالات) ---------- */
-  var AHIMP = null;
+  var AHIMP = null, ahDelK = "";
   function ahXlHealth(txt, how){
     var HL = AHW.S.reduce(function(a, sec){ return a.concat(sec.f.filter(function(f){ return f.k === "health"; })); }, [])[0], opts = HL ? HL.o : [], chk = [], other = [];
     var none = function(t){ var n = nrm(t); return !n || n === "." || /^(لا ?يوجد|لايوجد|ما يوجد|لا شي|لا شيء|سليمه|جيد)/.test(n) && n.length < 22; };
@@ -4241,6 +4241,21 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       '<label style="display:flex;gap:6px;align-items:center;margin:8px 0"><input type="checkbox" id="ahImpRep"> استبدال استمارات من لها استمارة سابقة</label>'+
       '<div class="actions"><button type="button" class="btn" id="ahImpGo">حفظ الأحوال</button> <button type="button" class="btn ghost" id="ahImpNo">إلغاء</button></div></div>';
   }
+
+  document.addEventListener("click", async function(e){
+    var t = e.target; if(!t || !t.closest) return;
+    var d1 = t.closest("[data-ahdel]"); if(d1){ ahDelK = d1.dataset.ahdel; ahDraw(); return; }
+    if(t.closest("[data-ahdelno]")){ ahDelK = ""; ahDraw(); return; }
+    var d2 = t.closest("[data-ahdelok]"); if(!d2 || !isCounselor || !DB) return;
+    var k = d2.dataset.ahdelok, recs = AHR.filter(function(r){ return ahKey(r) === k && r._o; }), by = {};
+    if(!recs.length){ toast("تعذّر تحديد الاستمارة"); return; }
+    recs.forEach(function(r){ (by[r._o] = by[r._o] || {})[String(r.id)] = 1; });
+    try{
+      for(var o in by){ var ref = DB.doc("ahwal/" + o), cur = await ref.get(), it = (cur.exists && cur.data().items) || [];
+        await ref.set({items:it.filter(function(r){ return !by[o][String(r.id)]; })}); }
+      audit("حذف", "استمارة أحوال"); AHR = AHR.filter(function(r){ return !(r._o && by[r._o] && by[r._o][String(r.id)]); }); ahDelK = ""; ahDraw(); toast("حُذفت الاستمارة");
+    }catch(er){ toast("تعذّر الحذف"); }
+  });
   document.addEventListener("change", async function(e){
     var t = e.target; if(!t || t.id !== "ahXl" || !t.files || !t.files[0]) return;
     try{ var rows = await grdRead(t.files[0]), x = rows.length > 1 ? ahXlRecs(rows) : null;
@@ -4971,7 +4986,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     if(isStaff && isCounselor) onColl("audit", function(sn){ AUD = sn.docs.map(function(d){ return d.data(); }).filter(function(x){ return x && x.t; }).sort(function(a,b){ return (b.t || 0) - (a.t || 0); }); audDraw(); });
     if(isStaff && isCounselor){ try{ DB.collection("visits").onSnapshot(function(sn){ var y = 0, n = 0; sn.docs.forEach(function(d){ var f = (d.data() || {}).fb || {}; Object.keys(f).forEach(function(k){ if(f[k]) y++; else n++; }); }); var el = $("#fbStat"); if(el){ el.hidden = false; el.textContent = "رأي الزوار: مفيدة " + arNum(y) + " · غير مفيدة " + arNum(n); } }, function(){}); }catch(e){} }
     if(isStaff && isCounselor){
-      onColl("ahwal", function(sn){ AHR = flat(sn); AHM = {}; sn.docs.forEach(function(d){ if(d.id === "_map") AHM = (d.data() || {}).m || {}; }); try{ ahBuild(); if($("#d-rem") && !$("#d-rem").hidden) remDraw(); if($("#d-ahw") && !$("#d-ahw").hidden) ahDraw(); }catch(e){} nfCheck("ahw", AHR, function(){ return "استمارة أحوال طالبة جديدة"; }); });
+      onColl("ahwal", function(sn){ AHR = flatOwn(sn); AHM = {}; sn.docs.forEach(function(d){ if(d.id === "_map") AHM = (d.data() || {}).m || {}; }); try{ ahBuild(); if($("#d-rem") && !$("#d-rem").hidden) remDraw(); if($("#d-ahw") && !$("#d-ahw").hidden) ahDraw(); }catch(e){} nfCheck("ahw", AHR, function(){ return "استمارة أحوال طالبة جديدة"; }); });
       onColl("ahwShare", function(sn){ AHSH = {}; sn.docs.forEach(function(d){ AHSH[d.id] = d.data(); }); try{ if($("#d-ahw") && !$("#d-ahw").hidden && ahSub === "share") ahDraw(); }catch(e){} });
     }
     if(isStaff && isCounselor) onDoc("lists/plans", function(sn){ PLANS = sn.exists ? (sn.data().p || {}) : {}; try{ remDraw(); }catch(e){} });
