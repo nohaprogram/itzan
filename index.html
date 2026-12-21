@@ -1092,7 +1092,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "21/12/2026 - 08:30 م بتوقيت السعودية";
+  var LASTUP = "21/12/2026 - 08:45 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3822,7 +3822,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       var ok = (r.g < th && c >= th) || (c - r.g >= 3), o = pm[r.sid];
       if(ok && (!o || c - r.g > c - o.g)) pm[r.sid] = {g:r.g, lb:x.lb}; }); });
     S.h.lag = S.h.lag.filter(function(r){ return !(r.auto && (r.auto === key || (r.auto.split("|")[1] === e.sub && cur[r.sid] != null && cur[r.sid] >= th))); });
-    S.h.imp = S.h.imp.filter(function(r){ return r.auto !== key; });
+    S.h.imp = S.h.imp.filter(function(r){ return !(r.auto && (r.auto === key || (r.auto.split("|")[1] === e.sub && cur[r.sid] != null))); }); /* الحكم على آخر دوري: من تراجعت بعد تحسّنها تُرفع */
     e.rows.forEach(function(r){
       if(r.g < th){
         var dup = S.h.lag.filter(function(x){ return x.sid === r.sid; })[0];
