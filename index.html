@@ -1092,7 +1092,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "21/12/2026 - 09:50 م بتوقيت السعودية";
+  var LASTUP = "21/12/2026 - 10:05 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3784,11 +3784,11 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       '<label style="display:block;margin-top:8px">ملف الدرجات<input type="file" id="gFile" accept=".xlsx,.csv,.txt"></label></div>';
     GRP.rows = grdRows();
     if(GRP.shape){
-      var s = GRP.shape, rs = GRP.rows, weak = rs.filter(function(r){ return r.g < 14 && r.g > 1; }), nt = rs.filter(function(r){ return r.g <= 1; }), un = rs.filter(function(r){ return !r.sid; });
+      var s = GRP.shape, rs = GRP.rows, imp = grdImpOf(GRP.ex, (GRP.sub == null ? S.T.subject : GRP.sub) || "", rs), weak = rs.filter(function(r){ return r.g < 14 && r.g > 1; }), nt = rs.filter(function(r){ return r.g <= 1; }), un = rs.filter(function(r){ return !r.sid; });
       o += '<div class="card"><div class="row"><label>عمود الدرجة<select data-gf="col">'+s.gc.map(function(i){ return '<option value="'+i+'"'+(i === GRP.col ? ' selected' : '')+'>'+ea(grdCol(i))+'</option>'; }).join("")+'</select></label></div>'+
-        '<p class="hint">'+ea(GRP.fn)+' — '+arNum(rs.length)+' طالبة، منها <b style="color:#b4231f">'+arNum(weak.length)+' ضعيفة</b>'+(un.length ? '، و'+arNum(un.length)+' لم تُطابق قائمة الطالبات (لن تُحفظ)' : '')+(nt.length ? '، و'+arNum(nt.length)+' لم تختبر (الدرجة ٠ أو ١، لا تُعدّ ضعيفة ولا تُحفظ)' : '')+'.</p>'+
+        '<p class="hint">'+ea(GRP.fn)+' — '+arNum(rs.length)+' طالبة، منها <b style="color:#b4231f">'+arNum(weak.length)+' ضعيفة</b>'+(un.length ? '، و'+arNum(un.length)+' لم تُطابق قائمة الطالبات (لن تُحفظ)' : '')+(Object.keys(imp).length ? '، و<b style="color:#1d7a4a">'+arNum(Object.keys(imp).length)+' متحسنة</b>' : '')+(nt.length ? '، و'+arNum(nt.length)+' لم تختبر (الدرجة ٠ أو ١، لا تُعدّ ضعيفة ولا تُحفظ)' : '')+'.</p>'+
         '<div class="scroll" style="max-height:320px"><table class="pltab"><thead><tr><th>الاسم في الملف</th><th>الطالبة</th><th>الدرجة</th><th>الحالة</th></tr></thead><tbody>'+
-        rs.map(function(r){ return '<tr><td>'+esc(r.n)+'</td><td>'+(r.sid ? esc(r.sn)+' <small class="hint">'+esc(r.cls)+'</small>' : '<span class="pill warn">'+(r.oth ? 'من فصل آخر' : 'غير مطابقة')+'</span>')+'</td><td>'+arNum(r.g)+'</td><td>'+(r.g <= 1 ? '<span class="pill warn">لم تختبر</span>' : r.g < 14 ? '<span class="pill bad">ضعيفة</span>' : '<span class="pill good">جيدة</span>')+'</td></tr>'; }).join("")+'</tbody></table></div>'+
+        rs.map(function(r){ return '<tr><td>'+esc(r.n)+'</td><td>'+(r.sid ? esc(r.sn)+' <small class="hint">'+esc(r.cls)+'</small>' : '<span class="pill warn">'+(r.oth ? 'من فصل آخر' : 'غير مطابقة')+'</span>')+'</td><td>'+arNum(r.g)+'</td><td>'+(r.g <= 1 ? '<span class="pill warn">لم تختبر</span>' : imp[r.sid] != null ? '<span class="pill good">متحسنة ('+arNum(imp[r.sid])+' ← '+arNum(r.g)+')</span>' : r.g < 14 ? '<span class="pill bad">ضعيفة</span>' : '<span class="pill good">جيدة</span>')+'</td></tr>'; }).join("")+'</tbody></table></div>'+
         (grdGroups(s).length > 1 ? '<div class="card" style="background:#f6efe9"><b>الملف فيه '+arNum(grdGroups(s).length)+' دوريات</b><p class="hint" style="margin:4px 0 8px">يمكنني حفظها كلها دفعة واحدة بالترتيب (الأول فالثاني…) لتُقارَن المتحسنات بكل الدوريات السابقة. تُؤخذ درجة «المجموع» لكل دوري (الدرجة مع الإضافية) إن وُجدت، وما زاد عن الدرجة الكاملة يُسجَّل بالدرجة الكاملة (٢٠)، والطالبة التي درجتها ٠ أو ١ أو فارغة في دوري ما تُسجَّل «لم تختبر» ولا تُعدّ ضعيفة.</p><button type="button" class="btn" data-ga="all">حفظ كل الدوريات من الملف</button></div>' : '')+
         '<div class="actions"><button type="button" class="btn" data-ga="save">حفظ الدرجات وإرسالها لموجهة الطالبات</button> <button type="button" class="btn ghost" data-ga="lag">إضافة الضعيفات إلى بيان المتأخرات</button></div></div>';
     }
@@ -3797,10 +3797,19 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       '<input type="search" id="gQ" placeholder="اكتبي بداية اسم الطالبة…" autocomplete="off" style="max-width:320px"><div class="chips" id="gQR" style="margin-top:6px"></div>'+
       (GRP.man.length ? '<table class="pltab" style="margin-top:8px"><thead><tr><th>الطالبة</th><th>الفصل</th><th>الدرجة</th><th>الحالة</th><th></th></tr></thead><tbody>'+GRP.man.map(function(m, i){ return '<tr><td>'+esc(m.n)+'</td><td>'+esc(m.cls)+'</td><td><input type="text" inputmode="decimal" data-gm="'+i+'" value="'+ea(m.g == null ? "" : m.g)+'" style="width:80px"></td><td>'+(m.g == null ? '' : (m.g < 14 ? '<span class="pill bad">ضعيفة</span>' : '<span class="pill good">جيدة</span>'))+'</td><td><button type="button" class="btn small ghost" data-ga="mdel" data-i="'+i+'">حذف</button></td></tr>'; }).join("")+'</tbody></table>'+
       '<div class="actions"><button type="button" class="btn" data-ga="save">حفظ الدرجات وإرسالها لموجهة الطالبات</button> <button type="button" class="btn ghost" data-ga="lag">إضافة الضعيفات إلى بيان المتأخرات</button></div>' : '')+'</div>';
-    o += '<div class="card"><b>دورياتي المحفوظة</b>'+(GRM.length ? '<table class="pltab" style="margin-top:6px"><thead><tr><th>المادة</th><th>الفصل</th><th>الدوري</th><th>الطالبات</th><th>الضعيفات</th><th></th></tr></thead><tbody>'+GRM.map(function(e, i){ return '<tr><td>'+esc(e.sub)+'</td><td>'+esc(e.cl || "")+'</td><td>'+esc(e.lb)+'</td><td>'+arNum(e.rows.length)+'</td><td>'+arNum(e.rows.filter(function(r){ return r.g < 14; }).length)+'</td><td><button type="button" class="btn small ghost" data-ga="del" data-i="'+i+'">حذف</button></td></tr>'; }).join("")+'</tbody></table>' : '<p class="hint">لم تحفظي أي دوري بعد.</p>')+'</div>';
+    o += '<div class="card"><b>دورياتي المحفوظة</b>'+(GRM.length ? '<table class="pltab" style="margin-top:6px"><thead><tr><th>المادة</th><th>الفصل</th><th>الدوري</th><th>الطالبات</th><th>الضعيفات</th><th>المتحسنات</th><th></th></tr></thead><tbody>'+GRM.map(function(e, i){ return '<tr><td>'+esc(e.sub)+'</td><td>'+esc(e.cl || "")+'</td><td>'+esc(e.lb)+'</td><td>'+arNum(e.rows.length)+'</td><td>'+arNum(e.rows.filter(function(r){ return r.g < 14 && r.g > 1; }).length)+'</td><td>'+arNum(Object.keys(grdImpOf(e.lb, e.sub, e.rows)).length)+'</td><td><button type="button" class="btn small ghost" data-ga="del" data-i="'+i+'">حذف</button></td></tr>'; }).join("")+'</tbody></table>' : '<p class="hint">لم تحفظي أي دوري بعد.</p>')+'</div>';
     el.innerHTML = o;
   }
   async function grdLoadMine(){ var id = myTid(); if(!id || !DB) return; try{ var sn = await DB.doc("lagRows/"+id).get(); GRM = (sn.exists && ((sn.data().gr || {}).ex)) || []; renderGrd(); }catch(e){} }
+  /* المتحسنات: مقارنة درجة الدوري بكل الدوريات السابقة المحفوظة في المادة نفسها (الحد ١٤ و٣ درجات) */
+  function grdImpOf(lb, sub, rows){
+    var gi = GRX.indexOf(lb), pm = {}, out = {}, th = 14;
+    GRM.forEach(function(x){ if(x.sub !== sub || GRX.indexOf(x.lb) >= gi) return; (x.rows || []).forEach(function(r){ if(!(r.g > 1)) return; (pm[r.sid] = pm[r.sid] || []).push(r.g); }); });
+    (rows || []).forEach(function(r){ if(!(r.g > 1) || !r.sid) return; var best = null;
+      (pm[r.sid] || []).forEach(function(p){ if(((p < th && r.g >= th) || r.g - p >= 3) && (best === null || r.g - p > r.g - best)) best = p; });
+      if(best !== null) out[r.sid] = best; });
+    return out;
+  }
   /* الدوري يُحفظ لكل فصل على حدة: المفتاح (الدوري + المادة + الفصل) حتى لا يستبدل فصلٌ فصلًا آخر */
   function grdCl(rows){ var c = {}, best = "", n = 0; rows.forEach(function(r){ if(r.cls){ c[r.cls] = (c[r.cls] || 0) + 1; if(c[r.cls] > n){ n = c[r.cls]; best = r.cls; } } }); return best; }
   function grdSame(x, e){
