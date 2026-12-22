@@ -1102,7 +1102,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "22/12/2026 - 02:30 ص بتوقيت السعودية";
+  var LASTUP = "22/12/2026 - 11:45 ص بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3809,6 +3809,20 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       '<label>الدوري<select data-gf="ex">'+GRX.map(function(t){ return '<option'+(t === GRP.ex ? ' selected' : '')+'>'+t+'</option>'; }).join("")+'</select></label>'+
       '<label>الدرجة الكاملة للدوري<input type="text" inputmode="decimal" data-gf="mx" value="'+ea(GRP.mx)+'" placeholder="مثال: 20"></label></div>'+
       '<label style="display:block;margin-top:8px">ملف الدرجات<input type="file" id="gFile" accept=".xlsx,.csv,.txt"></label></div>';
+    /* الدرجات المحفوظة سابقًا لنفس الاختيار (المادة + الفصل + الدوري) */
+    if(GRP.cl){
+      var sv = null; GRM.forEach(function(x){ if(x.lb === GRP.ex && nrm(x.sub) === nrm(sub) && (x.cl || "") === GRP.cl) sv = x; });
+      o += '<div class="card"><b>الدرجات المحفوظة — '+ea(sub || "المادة")+' · '+ea(GRP.cl)+' · الدوري '+ea(GRP.ex)+'</b>';
+      if(!sv){ o += '<p class="hint" style="margin:6px 0 0">لم تُحفظ درجات لهذا الاختيار بعد.</p></div>'; }
+      else{
+        var svi = grdImpOf(sv.lb, sv.sub, sv.rows), svt = (sv.rows || []).filter(function(r){ return r.g > 1; }), svt2 = {}; svt.forEach(function(r){ svt2[r.sid] = 1; });
+        var svu = students.filter(function(x){ return x.cls === sv.cl && !svt2[x.id]; });
+        o += '<p class="hint" style="margin:4px 0 8px">'+arNum(svt.length)+' مختبرة · <b style="color:#b4231f">'+arNum(svt.filter(function(r){ return r.g <= 13; }).length)+' ضعيفة</b> · <b style="color:#1d7a4a">'+arNum(Object.keys(svi).length)+' متحسنة</b> · '+arNum(svu.length)+' غير مختبرة · الدرجة الكاملة '+arNum(sv.mx || "")+'</p>'+
+          '<div class="scroll" style="max-height:320px"><table class="pltab"><thead><tr><th>الطالبة</th><th>الدرجة</th><th>الحالة</th></tr></thead><tbody>'+
+          svt.map(function(r){ return '<tr><td>'+esc(r.n)+'</td><td>'+arNum(r.g)+'</td><td>'+(svi[r.sid] != null ? '<span class="pill good">متحسنة ('+arNum(svi[r.sid])+' ← '+arNum(r.g)+')</span>' : r.g <= 13 ? '<span class="pill bad">ضعيفة</span>' : '<span class="pill good">جيدة</span>')+'</td></tr>'; }).join("")+
+          svu.map(function(x){ return '<tr><td>'+esc(x.n)+'</td><td>—</td><td><span class="pill warn">لم تختبر</span></td></tr>'; }).join("")+'</tbody></table></div></div>';
+      }
+    }
     GRP.rows = grdRows();
     if(GRP.shape){
       var s = GRP.shape, rs = GRP.rows, imp = grdImpOf(GRP.ex, (GRP.sub == null ? S.T.subject : GRP.sub) || "", rs), weak = rs.filter(function(r){ return r.g <= 13 && r.g > 1; }), nt = rs.filter(function(r){ return r.g <= 1; }), un = rs.filter(function(r){ return !r.sid; });
