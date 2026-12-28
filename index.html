@@ -648,7 +648,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     <p class="hint" id="disInfo"></p>
     <div id="disList"></div>
     <h3 class="section-title" style="margin-top:22px">منضبطات الفصل الدراسي</h3>
-    <p class="hint">الطالبة المنضبطة في كل شهور الفصل (المحدَّدة أدناه) يظهر اسمها هنا لتكريمها بوسام.</p>
+    <p class="hint">الطالبة المنضبطة في كل شهور الفصل (المحدَّدة أدناه) يظهر اسمها هنا لتكريمها بشهادة انضباط.</p>
     <div class="card form"><div class="row"><label for="trT">الفصل<select id="trT"><option value="1">الأول</option><option value="2">الثاني</option></select></label></div>
       <div class="hint" style="margin:4px 0">شهور هذا الفصل (اضغطي لإضافة شهر أو إزالته):</div><div id="trMonths" class="chips"></div></div>
     <p class="hint" id="trInfo"></p>
@@ -1105,7 +1105,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "28/12/2026 - 10:50 م بتوقيت السعودية";
+  var LASTUP = "28/12/2026 - 11:10 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -4556,7 +4556,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var r = trCompute(), tmo = {}; r.ms.forEach(function(m){ tmo[m] = 1; });
     $("#trMonths").innerHTML = HM.map(function(n, i){ return '<button type="button" class="tab" data-trm="'+(i+1)+'" aria-pressed="'+!!tmo[i+1]+'">'+n+'</button>'; }).join("");
     $("#trInfo").textContent = !r.ms.length ? "حدّدي شهور الفصل أولًا." : r.names.length ? "المنضبطات في جميع شهور الفصل ("+arNum(r.ms.length)+" شهور): "+arNum(r.names.length)+" طالبة"+(r.done ? "" : " — لم تكتمل قوائم كل الشهور بعد") : "لا توجد طالبة منضبطة في جميع شهور الفصل حتى الآن"+(r.done ? "." : "، وبعض الشهور لم تُضَف قوائمها بعد.");
-    el.innerHTML = r.names.map(function(x, i){ return '<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b style="flex:1;min-width:140px">'+esc(x.n)+'</b><span style="color:var(--muted)">'+esc(x.cls || "")+'</span><button type="button" class="btn ghost" data-trw="'+x.id+'">وسام Word</button><button type="button" class="btn ghost" data-trp="'+x.id+'">وسام صورة</button></div>'; }).join("");
+    el.innerHTML = r.names.map(function(x, i){ return '<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b style="flex:1;min-width:140px">'+esc(x.n)+'</b><span style="color:var(--muted)">'+esc(x.cls || "")+'</span><button type="button" class="btn ghost" data-trw="'+x.id+'">شهادة Word</button><button type="button" class="btn ghost" data-trp="'+x.id+'">شهادة صورة</button></div>'; }).join("");
   }
   function trAnnounce(){
     if(trToast || !isStaff || !isCounselor || !$("#disY")) return; disInit();
@@ -4684,10 +4684,10 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     if(tw || tp){
       var tid = (tw || tp).dataset[tw ? "trw" : "trp"], it = trCompute().names.filter(function(x){ return String(x.id) === tid; })[0]; if(!it) return;
       try{
-        if(tw) await repSave("وسام الانضباط - "+it.n+".docx", await certDocx([it], trLabel(), "term"));
-        else await repSave("وسام الانضباط - "+it.n+".png", await certPng(it, trLabel(), "term"));
-        audit("تنزيل وسام", trLabel()); toast("تم التنزيل");
-      }catch(err){ if(err && err.code === "declined") return; toast("تعذر تجهيز الوسام"); }
+        if(tw) await repSave("شهادة انضباط - "+it.n+".docx", await certDocx([it], trLabel(), "term"));
+        else await repSave("شهادة انضباط - "+it.n+".png", await certPng(it, trLabel(), "term"));
+        audit("تنزيل شهادة انضباط", trLabel()); toast("تم التنزيل");
+      }catch(err){ if(err && err.code === "declined") return; toast("تعذر تجهيز الشهادة"); }
       return;
     }
     var m = t.closest("[data-mon]");
@@ -4711,7 +4711,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     box.innerHTML = hit.length ? hit.map(function(x){ return '<button type="button" class="chip" data-disadd="'+x.id+'">'+esc(x.n)+' — '+esc(x.cls || "")+'</button>'; }).join("") : '<span class="hint">لا توجد نتائج</span>';
   }
   async function certDocx(list, label, kind){
-    var TT = kind === "term" ? ["وسام الانضباط","تتشرف وحدة توجيه الطالبات بتكريم الطالبة","لانضباطها في جميع شهور الفصل الدراسي "] : ["شهادة شكر وتقدير","تتقدم وحدة توجيه الطالبات بخالص الشكر والتقدير للطالبة","لانضباطها وحسن سلوكها والتزامها خلال شهر "];
+    var TT = kind === "term" ? ["شهادة انضباط","تتشرف وحدة توجيه الطالبات بتكريم الطالبة","لانضباطها في جميع شهور الفصل الدراسي "] : ["شهادة شكر وتقدير","تتقدم وحدة توجيه الطالبات بخالص الشكر والتقدير للطالبة","لانضباطها وحسن سلوكها والتزامها خلال شهر "];
     if(!window.JSZip) throw new Error("jszip");
     function x(t){ return String(t == null ? "" : t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
     function p(t, o){ o = o || {}; return '<w:p><w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="'+(o.sb || 80)+'" w:after="'+(o.sa || 80)+'"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Traditional Arabic" w:hAnsi="Traditional Arabic" w:cs="Traditional Arabic"/>'+(o.b ? '<w:b/><w:bCs/>' : '')+'<w:color w:val="'+(o.k || "2b2540")+'"/><w:sz w:val="'+(o.z || 36)+'"/><w:szCs w:val="'+(o.z || 36)+'"/><w:rtl/></w:rPr><w:t xml:space="preserve">'+x(t)+'</w:t></w:r></w:p>'; }
@@ -4738,7 +4738,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     return z.generateAsync({type:"uint8array", compression:"DEFLATE"});
   }
   async function certPng(it, label, kind){
-    var TT = kind === "term" ? ["وسام الانضباط","تتشرف وحدة توجيه الطالبات بتكريم الطالبة","لانضباطها في جميع شهور الفصل الدراسي "] : ["شهادة شكر وتقدير","تتقدم وحدة توجيه الطالبات بخالص الشكر والتقدير للطالبة","لانضباطها وحسن سلوكها والتزامها خلال شهر "];
+    var TT = kind === "term" ? ["شهادة انضباط","تتشرف وحدة توجيه الطالبات بتكريم الطالبة","لانضباطها في جميع شهور الفصل الدراسي "] : ["شهادة شكر وتقدير","تتقدم وحدة توجيه الطالبات بخالص الشكر والتقدير للطالبة","لانضباطها وحسن سلوكها والتزامها خلال شهر "];
     var W = 1754, H = 1240, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     var c = cv.getContext("2d"), ff = getComputedStyle(document.body).fontFamily || "sans-serif";
     try{ await document.fonts.ready; }catch(e){}
