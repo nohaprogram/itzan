@@ -1105,7 +1105,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "28/12/2026 - 09:30 م بتوقيت السعودية";
+  var LASTUP = "28/12/2026 - 09:50 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3483,8 +3483,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     $("#fupRows").innerHTML = '<div class="fup-prog"><i style="width:'+Math.round(done*100/st.length)+'%"></i></div>' + f.rows.map(function(lab, i){
       var r = st[i];
       return '<div class="fup-row"><div class="lab">'+(i+1)+'. '+esc(lab)+'</div><div class="fup-ctl">'+
-        '<input type="text" data-fd="'+i+'" value="'+esc(r.d)+'" placeholder="تاريخ التنفيذ" aria-label="تاريخ التنفيذ" dir="ltr">'+
-        '<button class="tg sm" type="button" data-fdt="'+i+'">اليوم</button>'+
+        '<input type="text" data-fd="'+i+'" value="'+esc(r.d)+'" placeholder="موعد التنفيذ (اكتبيه كتابة، مثل: الأسبوع الثالث)" aria-label="موعد التنفيذ">'+
         '<button class="tg" type="button" data-fs="'+i+'|1" aria-pressed="'+(r.s===1)+'">نُفِّذ</button>'+
         '<button class="tg" type="button" data-fs="'+i+'|2" aria-pressed="'+(r.s===2)+'">لم يُنفَّذ</button>'+
         (r.s === 2 ? '<input type="text" data-fw="'+i+'" value="'+esc(r.w)+'" placeholder="سبب عدم التنفيذ" aria-label="سبب عدم التنفيذ">' : '')+
