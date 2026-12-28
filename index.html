@@ -1105,7 +1105,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "28/12/2026 - 08:10 م بتوقيت السعودية";
+  var LASTUP = "28/12/2026 - 09:00 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -2692,6 +2692,9 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var h = S.h, o = '';
     o += '<div class="card form"><div class="row"><label for="hTerm">الفصل الدراسي<select id="hTerm" data-bind="h.term">'+["الأول","الثاني"].map(function(t){ return '<option'+(t===h.term?' selected':'')+'>'+t+'</option>'; }).join("")+'</select></label>'+
       inp("hDate","h.date","التاريخ (هجري)",h.date,"يوم / شهر / سنة")+'</div></div>';
+    if(GRC.length > 800) GRC = [];
+    o += '<div class="actions"><button type="button" class="btn ghost" data-gresync="1">تحديث القوائم من درجات الدوريات المحفوظة</button></div>';
+    o += grdPanel("top", "المتفوقات المقترحة من درجاتك (الدرجة الكاملة)") + grdPanel("imp", "المتحسنات المقترحات من درجاتك");
     o += '<h3 class="section-title">المتفوقات <span class="hint">(الحاصلات على الدرجة الكاملة في المادة)</span></h3>';
     h.top.forEach(function(r, i){
       var s = stu(r.sid), p = "h.top."+i;
@@ -2723,6 +2726,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       inp("lDate","h.date","التاريخ (هجري)",h.date,"يوم / شهر / سنة")+'</div></div>';
     o += '<div class="card form"><b>نموذج متابعة المستوى التحصيلي (مرمّز، فارغ)</b><p class="hint" style="margin:4px 0 8px">النسخة المضبوطة بترميزها، للتعبئة اليدوية أو في Word. لا تحتوي أسماء طالبات.</p><a class="btn ghost" href="/forms/%D9%85%D8%AA%D8%A7%D8%A8%D8%B9%D8%A9-%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%88%D9%89-%D8%A7%D9%84%D8%AA%D8%AD%D8%B5%D9%8A%D9%84%D9%8A-%D9%81%D8%A7%D8%B1%D8%BA.docx" download>تنزيل النموذج الفارغ (Word)</a>'+
       (isStaff && isCounselor ? '<div class="row" style="margin-top:10px"><label for="cfExam">الدرجة المسجلة من المعلمات هي درجة<select id="cfExam"><option value="mid">الاختبار النصفي</option><option value="fin">الاختبار النهائي</option></select></label></div><button type="button" class="btn" id="cfDl" style="margin-top:8px">تنزيل النموذج معبّأً من بيانات المعلمات</button><p class="hint" id="cfInfo" style="margin:6px 0 0"></p>' : '')+'</div>';
+    o += grdPanel("lag", "الضعيفات المقترحات من درجاتك (١٣ فأقل)");
     o += '<p class="hint">سجّلي الطالبات المتأخرات دراسيًا في مادتك دون حدّ للعدد، ويُنزَّل البيان بنفس نموذج المدرسة، ويُقسَّم تلقائيًا إلى ملفات بحسب الفصل (١٤ طالبة في كل ملف). وتُنشأ لكل طالبة خطة علاجية في تبويب «سجل الخطة العلاجية».</p>';
     h.lag.forEach(function(r, i){
       var s = stu(r.sid), p = "h.lag."+i;
@@ -3877,7 +3881,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     o += anaHtml("anaT");
     el.innerHTML = o;
   }
-  async function grdLoadMine(){ var id = myTid(); if(!id || !DB) return; try{ var sn = await DB.doc("lagRows/"+id).get(); GRM = (sn.exists && ((sn.data().gr || {}).ex)) || []; renderGrd(); }catch(e){} }
+  async function grdLoadMine(){ var id = myTid(); if(!id || !DB) return; try{ var sn = await DB.doc("lagRows/"+id).get(); GRM = (sn.exists && ((sn.data().gr || {}).ex)) || []; renderGrd(); if(GRM.length && !window.__grdSynced){ window.__grdSynced = 1; setTimeout(function(){ grdResync(false); }, 2500); } }catch(e){} }
   /* غير المختبرات: طالبات الفصل المسجّلات اللواتي لم تُحفظ لهن درجة (غائبات أو ٠/١ أو خانة فارغة) */
   function grdUntested(e){
     var tested = (e.rows || []).filter(function(r){ return r.g > 1; }).length;
@@ -3920,8 +3924,71 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       toast("حُفظت الدرجات وأُرسلت لموجهة الطالبات"+(au.w || au.i || au.t ? " — أُسقطت تلقائيًا: "+arNum(au.w)+" ضعيفة في بيان المتأخرات، و"+arNum(au.i)+" متحسنة و"+arNum(au.t)+" متفوقة في نموذج المتفوقات والمتحسنات" : "")); renderGrd(); tfRedrawAll();
     }catch(x){ toast("تعذّر الحفظ، حاولي مرة أخرى"); }
   }
+  /* مقترحات التصنيف من درجات المعلمة: تظهر بأسماء الطالبات ودرجاتهن، وبجانب كل واحدة خيار الإضافة أو الاستبعاد */
+  function gOff(k, sid, sub){ return !!(S.h.off && S.h.off[k+"|"+sid+"|"+sub]); }
+  function grdCands(){
+    var th = 13, last = {}, out = {top:[], imp:[], lag:[]};
+    GRM.forEach(function(e){ (e.rows || []).forEach(function(r){
+      if(!(r.g > 1)) return; var k = r.sid+"|"+e.sub, o = last[k] || (last[k] = {sid:r.sid, n:r.n, sub:e.sub, ex:[]});
+      o.ex.push({lb:e.lb, ord:GRX.indexOf(e.lb), at:e.at || 0, g:r.g, mx:e.mx, cl:e.cl || r.cls || ""}); }); });
+    Object.keys(last).forEach(function(k){
+      var o = last[k]; o.ex.sort(function(a, b){ return (a.ord - b.ord) || (a.at - b.at); });
+      var q = o.ex[o.ex.length - 1], st = stu(o.sid) || {}, nm = st.n || o.n || "", cls = st.cls || q.cl;
+      if(q.g <= th) out.lag.push({k:"lag", sid:o.sid, n:nm, cls:cls, sub:o.sub, txt:'<b style="color:#b4231f">'+arNum(q.g)+'</b> من '+arNum(q.mx)+' <small class="hint">(الدوري '+esc(q.lb)+')</small>', q:q});
+      if(q.mx > 0 && q.g >= q.mx) out.top.push({k:"top", sid:o.sid, n:nm, cls:cls, sub:o.sub, txt:'<b style="color:#1d7a4a">'+arNum(q.g)+'</b> من '+arNum(q.mx)+' <small class="hint">(الدوري '+esc(q.lb)+')</small>', q:q});
+      var bp = null; o.ex.forEach(function(p){ if(p.ord < q.ord && ((p.g <= th && q.g > th) || q.g - p.g >= 3) && (!bp || q.g - p.g > q.g - bp.g)) bp = p; });
+      if(bp) out.imp.push({k:"imp", sid:o.sid, n:nm, cls:cls, sub:o.sub, txt:arNum(bp.g)+' ← <b style="color:#1d7a4a">'+arNum(q.g)+'</b> <small class="hint">('+esc(bp.lb)+' ← '+esc(q.lb)+')</small>', q:q, p:bp});
+    });
+    ["top","imp","lag"].forEach(function(k){ out[k].sort(function(a, b){ return String(a.cls).localeCompare(String(b.cls), "ar", {numeric:true}) || (nrm(a.n) < nrm(b.n) ? -1 : 1); }); });
+    return out;
+  }
+  var GRC = [];
+  function grdPanel(kind, title){
+    if(!myTid() || !GRM.length) return "";
+    var c = grdCands()[kind]; if(!c.length) return "";
+    var on = function(x){ return S.h[kind].some(function(r){ return String(r.sid) === String(x.sid) && r.subj === x.sub; }); }, n = 0;
+    var rows = c.map(function(x){ var i = GRC.push(x) - 1, a = on(x); if(a) n++;
+      return '<tr><td>'+ea(x.n)+'</td><td>'+ea(x.cls)+'</td><td>'+ea(x.sub)+'</td><td>'+x.txt+'</td><td><button type="button" class="btn small'+(a ? '' : ' ghost')+'" data-gc="'+i+'" aria-pressed="'+a+'">'+(a ? 'مضافة ✓ (إلغاء)' : 'إضافة')+'</button></td></tr>'; }).join("");
+    return '<div class="card scroll"><b>'+title+' ('+arNum(c.length)+') — المضافة منها: '+arNum(n)+'</b><table class="pltab"><thead><tr><th>الطالبة</th><th>الفصل</th><th>المادة</th><th>الدرجة</th><th>الإضافة للنموذج</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  }
+  document.addEventListener("click", async function(e){
+    var b = e.target && e.target.closest && e.target.closest("[data-gc]"); if(!b) return;
+    var x = GRC[+b.dataset.gc]; if(!x) return;
+    var key = x.k+"|"+x.sid+"|"+x.sub, arr = S.h[x.k], has = arr.some(function(r){ return String(r.sid) === String(x.sid) && r.subj === x.sub; });
+    S.h.off = S.h.off || {};
+    if(has){ S.h[x.k] = arr.filter(function(r){ return !(String(r.sid) === String(x.sid) && r.subj === x.sub); }); S.h.off[key] = 1; }
+    else {
+      delete S.h.off[key]; var au = x.q.lb+"|"+x.sub+"|"+(x.q.cl || "");
+      if(x.k === "lag") arr.push({sid:x.sid, subj:x.sub, grade:String(x.q.g), rs:"درجة الدوري "+x.q.lb+" أقل من 13", act:"", auto:au});
+      else if(x.k === "top") arr.push({sid:x.sid, subj:x.sub, full:String(x.q.mx), auto:au});
+      else arr.push({sid:x.sid, subj:x.sub, prev:String(x.p.g), cur:String(x.q.g), rf:"", auto:au});
+    }
+    try{
+      if(x.k === "lag") await lagShare(S.h.lag.filter(function(r){ return r.sid; }));
+      else await shareMerge({hn:{term:S.h.term, date:S.h.date || "", top:S.h.top.filter(function(r){ return r.sid; }).map(wst), imp:S.h.imp.filter(function(r){ return r.sid; }).map(wst)}});
+    }catch(er){}
+    tfRedrawAll();
+  });
+  /* إعادة التصنيف من كل الدرجات المحفوظة (للدوريات المرفوعة قبل التصنيف التلقائي أو إن لم تظهر القوائم) */
+  var GRSYNC = false;
+  async function grdResync(manual){
+    if(GRSYNC) return; if(!myTid()) return;
+    if(!GRM.length){ if(manual) toast("لا توجد درجات محفوظة لتصنيفها"); return; }
+    GRSYNC = true;
+    try{
+      var all = GRM.slice().sort(function(a, b){ return (GRX.indexOf(a.lb) - GRX.indexOf(b.lb)) || ((a.at || 0) - (b.at || 0)); }), t = {w:0, i:0, t:0};
+      for(var k = 0; k < all.length; k++){
+        var e = all[k], gi = GRX.indexOf(e.lb), prev = all.filter(function(x){ return x.sub === e.sub && GRX.indexOf(x.lb) < gi; });
+        var r = await grdAuto(e, prev, true); t.w += r.w; t.i += r.i; t.t += r.t;
+      }
+      tfRedrawAll();
+      if(manual) toast("صُنّفت الدرجات المحفوظة: "+arNum(S.h.lag.filter(function(r){ return r.auto; }).length)+" ضعيفة، "+arNum(S.h.imp.filter(function(r){ return r.auto; }).length)+" متحسنة، "+arNum(S.h.top.filter(function(r){ return r.auto; }).length)+" متفوقة");
+    }catch(z){ if(manual) toast("تعذّر التصنيف: "+((z && z.message) || z)); }
+    GRSYNC = false;
+  }
+  document.addEventListener("click", function(e){ var b = e.target && e.target.closest && e.target.closest("[data-gresync]"); if(b) grdResync(true); });
   /* تصنيف تلقائي: الضعيفات إلى «بيان المتأخرات»، والمتحسنات إلى «المتفوقات والمتحسنات» في نماذج المعلمة */
-  async function grdAuto(e, prevAll){
+  async function grdAuto(e, prevAll, quiet){
     var th = 13, key = e.lb+"|"+e.sub+"|"+(e.cl || ""), gi = GRX.indexOf(e.lb), w = 0, im = 0, skip = 0, cur = {};
     e.rows.forEach(function(r){ cur[r.sid] = r.g; });
     var pm = {}; /* لكل طالبة: أفضل تحسّن مقارنةً بكل الدوريات السابقة في المادة */
@@ -3933,14 +4000,14 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     S.h.top = S.h.top.filter(function(r){ return !(r.auto && (r.auto === key || (r.auto.split("|")[1] === e.sub && cur[r.sid] != null))); });
     var tt = 0; /* الحكم على آخر دوري: من تراجعت بعد تحسّنها تُرفع */
     e.rows.forEach(function(r){
-      if(r.g <= th){
+      if(r.g <= th && !gOff("lag", r.sid, e.sub)){
         var dup = S.h.lag.filter(function(x){ return x.sid === r.sid; })[0];
         if(dup){ if(dup.auto && dup.auto.split("|")[1] === e.sub){ dup.grade = String(r.g); dup.rs = "درجة الدوري "+e.lb+" أقل من "+th; dup.auto = key; } return; }
         S.h.lag.push({sid:r.sid, subj:e.sub, grade:String(r.g), rs:"درجة الدوري "+e.lb+" أقل من "+th, act:"", auto:key}); w++;
       }
-      if(e.mx > 0 && r.g >= e.mx && !S.h.top.some(function(x){ return x.sid === r.sid && x.subj === e.sub; })){ S.h.top.push({sid:r.sid, subj:e.sub, full:String(e.mx), auto:key}); tt++; }
+      if(e.mx > 0 && r.g >= e.mx && !gOff("top", r.sid, e.sub) && !S.h.top.some(function(x){ return x.sid === r.sid && x.subj === e.sub; })){ S.h.top.push({sid:r.sid, subj:e.sub, full:String(e.mx), auto:key}); tt++; }
       var p = pm[r.sid];
-      if(p){
+      if(p && !gOff("imp", r.sid, e.sub)){
         if(S.h.imp.some(function(x){ return x.sid === r.sid && x.subj === e.sub; })) return;
         S.h.imp.push({sid:r.sid, subj:e.sub, prev:String(p.g), cur:String(r.g), rf:"", auto:key}); im++;
       }
@@ -3949,7 +4016,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     await lagShare(lr);
     var ip = S.h.imp.filter(function(r){ return r.sid; }).map(wst), tp = S.h.top.filter(function(r){ return r.sid; }).map(wst);
     await shareMerge({hn:{term:S.h.term, date:S.h.date || "", top:tp, imp:ip}});
-    audit("تصنيف تلقائي للدرجات", arNum(w)+" ضعيفة، "+arNum(im)+" متحسنة، "+arNum(tt)+" متفوقة");
+    if(!quiet) audit("تصنيف تلقائي للدرجات", arNum(w)+" ضعيفة، "+arNum(im)+" متحسنة، "+arNum(tt)+" متفوقة");
     return {w:w, i:im, t:tt, skip:skip};
   }
   /* واجهة الموجهة */
