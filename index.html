@@ -1105,7 +1105,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "28/12/2026 - 10:20 م بتوقيت السعودية";
+  var LASTUP = "28/12/2026 - 10:50 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -3925,24 +3925,29 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   }
   /* مقترحات التصنيف من درجات المعلمة: تظهر بأسماء الطالبات ودرجاتهن، وبجانب كل واحدة خيار الإضافة أو الاستبعاد */
   function gOff(k, sid, sub){ return !!(S.h.off && S.h.off[k+"|"+sid+"|"+sub]); }
-  function grdCands(){
+  function grdCands(src){
     var th = 13, last = {}, out = {top:[], imp:[], lag:[]};
-    GRM.forEach(function(e){ (e.rows || []).forEach(function(r){
+    (src || GRM).forEach(function(e){ (e.rows || []).forEach(function(r){
       if(!(r.g > 1)) return; var k = r.sid+"|"+e.sub, o = last[k] || (last[k] = {sid:r.sid, n:r.n, sub:e.sub, ex:[]});
-      o.ex.push({lb:e.lb, ord:GRX.indexOf(e.lb), at:e.at || 0, g:r.g, mx:e.mx, cl:e.cl || r.cls || ""}); }); });
+      o.ex.push({lb:e.lb, ord:GRX.indexOf(e.lb), at:e.at || 0, g:r.g, mx:e.mx, cl:e.cl || r.cls || "", t:e.t || ""}); }); });
     Object.keys(last).forEach(function(k){
       var o = last[k]; o.ex.sort(function(a, b){ return (a.ord - b.ord) || (a.at - b.at); });
       var q = o.ex[o.ex.length - 1], st = stu(o.sid) || {}, nm = st.n || o.n || "", cls = st.cls || q.cl;
-      if(q.g <= th) out.lag.push({k:"lag", sid:o.sid, n:nm, cls:cls, sub:o.sub, txt:'<b style="color:#b4231f">'+arNum(q.g)+'</b> من '+arNum(q.mx)+' <small class="hint">(الدوري '+esc(q.lb)+')</small>', q:q});
-      if(q.mx > 0 && q.g >= q.mx) out.top.push({k:"top", sid:o.sid, n:nm, cls:cls, sub:o.sub, txt:'<b style="color:#1d7a4a">'+arNum(q.g)+'</b> من '+arNum(q.mx)+' <small class="hint">(الدوري '+esc(q.lb)+')</small>', q:q});
+      if(q.g <= th) out.lag.push({k:"lag", sid:o.sid, n:nm, cls:cls, sub:o.sub, t:q.t, txt:'<b style="color:#b4231f">'+arNum(q.g)+'</b> من '+arNum(q.mx)+' <small class="hint">(الدوري '+esc(q.lb)+')</small>', q:q});
+      if(q.mx > 0 && q.g >= q.mx) out.top.push({k:"top", sid:o.sid, n:nm, cls:cls, sub:o.sub, t:q.t, txt:'<b style="color:#1d7a4a">'+arNum(q.g)+'</b> من '+arNum(q.mx)+' <small class="hint">(الدوري '+esc(q.lb)+')</small>', q:q});
       var bp = null; o.ex.forEach(function(p){ if(p.ord < q.ord && ((p.g <= th && q.g > th) || q.g - p.g >= 3) && (!bp || q.g - p.g > q.g - bp.g)) bp = p; });
-      if(bp) out.imp.push({k:"imp", sid:o.sid, n:nm, cls:cls, sub:o.sub, txt:arNum(bp.g)+' ← <b style="color:#1d7a4a">'+arNum(q.g)+'</b> <small class="hint">('+esc(bp.lb)+' ← '+esc(q.lb)+')</small>', q:q, p:bp});
+      if(bp) out.imp.push({k:"imp", sid:o.sid, n:nm, cls:cls, sub:o.sub, t:q.t, txt:arNum(bp.g)+' ← <b style="color:#1d7a4a">'+arNum(q.g)+'</b> <small class="hint">('+esc(bp.lb)+' ← '+esc(q.lb)+')</small>', q:q, p:bp});
     });
     ["top","imp","lag"].forEach(function(k){ out[k].sort(function(a, b){ return String(a.cls).localeCompare(String(b.cls), "ar", {numeric:true}) || (nrm(a.n) < nrm(b.n) ? -1 : 1); }); });
     return out;
   }
   var GRC = [];
+  function grdAllExams(){ var a = []; LAGS.forEach(function(d){ ((d.gr || {}).ex || []).forEach(function(e){ a.push(Object.assign({}, e, {t:e.t || d.n || ""})); }); }); return a; }
   function grdPanel(kind, title){
+    if(!myTid() && isStaff && isCounselor){
+      var ca = grdCands(grdAllExams())[kind]; if(!ca.length) return '<p class="hint">لا توجد '+title.split(" (")[0].replace("المقترحة","").replace("المقترحات","")+' من درجات المعلمات حتى الآن.</p>';
+      return '<div class="card scroll"><b>'+title.replace("من درجاتك","من درجات المعلمات")+' ('+arNum(ca.length)+')</b><table class="pltab"><thead><tr><th>الطالبة</th><th>الفصل</th><th>المادة</th><th>الدرجة</th><th>المعلمة</th></tr></thead><tbody>'+ca.map(function(x){ return '<tr><td>'+ea(x.n)+'</td><td>'+ea(x.cls)+'</td><td>'+ea(x.sub)+'</td><td>'+x.txt+'</td><td>'+ea(x.t)+'</td></tr>'; }).join("")+'</tbody></table></div>';
+    }
     if(!myTid()) return '<p class="hint">تظهر هنا مقترحات «'+title.split(" (")[0]+'» بعد دخول المعلمة بكودها وحفظ درجات الدوريات.</p>';
     if(!GRM.length) return '<p class="hint">لا توجد درجات محفوظة بعد. ارفعي درجات الدوري من تبويب «درجات الدوريات» فتظهر هنا القوائم المقترحة.</p>';
     var c = grdCands()[kind]; if(!c.length) return '<p class="hint">لا توجد طالبات مقترحات في هذه القائمة من درجاتك المحفوظة.</p>';
@@ -5164,7 +5169,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       onColl("ahwShare", function(sn){ AHSH = {}; sn.docs.forEach(function(d){ AHSH[d.id] = d.data(); }); try{ if($("#d-ahw") && !$("#d-ahw").hidden && ahSub === "share") ahDraw(); }catch(e){} });
     }
     if(isStaff && isCounselor) onDoc("lists/plans", function(sn){ PLANS = sn.exists ? (sn.data().p || {}) : {}; try{ remDraw(); }catch(e){} });
-    onColl("lagRows", function(sn){ LAGS = sn.docs.map(function(d){ return d.data(); }); lagDraw(); wkDraw(); try{ grdDraw(); }catch(e){} try{ nmDraw(); remSync(); if($("#d-rem") && !$("#d-rem").hidden) remDraw(); }catch(e){} nfCheck("lag", LAGS.map(function(d){ return Object.assign({}, d, {_ts:d.at}); }), function(d){ return "أرسلت "+(d.n || "معلمة")+" بيانات جديدة"; }, function(d){ return (d.n || "") + "|" + d.at; }); });
+    onColl("lagRows", function(sn){ LAGS = sn.docs.map(function(d){ return d.data(); }); lagDraw(); wkDraw(); try{ grdDraw(); }catch(e){} try{ if(isStaff && isCounselor && !myTid()){ renderHonor(); renderLag(); } }catch(e){} try{ nmDraw(); remSync(); if($("#d-rem") && !$("#d-rem").hidden) remDraw(); }catch(e){} nfCheck("lag", LAGS.map(function(d){ return Object.assign({}, d, {_ts:d.at}); }), function(d){ return "أرسلت "+(d.n || "معلمة")+" بيانات جديدة"; }, function(d){ return (d.n || "") + "|" + d.at; }); });
     onDoc("inboxStatus/main", function(sn){ statusMap = (sn.exists && sn.data().map) || {}; applyStatus(); inboxDraw(); refreshDash(); });
     onColl("bookings", function(sn){ bookings = flat(sn); bookDraw(); nfCheck("book", bookings, function(){ return "حجز جديد"; }); refreshDash(); });
     onColl("scaleResults", function(sn){ var all = flatOwn(sn).sort(function(a,b){ return b.id - a.id; }); scResults = all.filter(function(r){ return r.k !== "pl" && r.k !== "ev"; }); PL = all.filter(function(r){ return r.k === "pl"; }); EVR = all.filter(function(r){ return r.k === "ev"; }); scTableDraw(); refreshDash(); plStats(); try{ if(!$("#d-surv").hidden) evDraw(); }catch(e){} });
