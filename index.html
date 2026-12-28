@@ -1105,7 +1105,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "28/12/2026 - 11:10 م بتوقيت السعودية";
+  var LASTUP = "28/12/2026 - 11:30 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -4556,7 +4556,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var r = trCompute(), tmo = {}; r.ms.forEach(function(m){ tmo[m] = 1; });
     $("#trMonths").innerHTML = HM.map(function(n, i){ return '<button type="button" class="tab" data-trm="'+(i+1)+'" aria-pressed="'+!!tmo[i+1]+'">'+n+'</button>'; }).join("");
     $("#trInfo").textContent = !r.ms.length ? "حدّدي شهور الفصل أولًا." : r.names.length ? "المنضبطات في جميع شهور الفصل ("+arNum(r.ms.length)+" شهور): "+arNum(r.names.length)+" طالبة"+(r.done ? "" : " — لم تكتمل قوائم كل الشهور بعد") : "لا توجد طالبة منضبطة في جميع شهور الفصل حتى الآن"+(r.done ? "." : "، وبعض الشهور لم تُضَف قوائمها بعد.");
-    el.innerHTML = r.names.map(function(x, i){ return '<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b style="flex:1;min-width:140px">'+esc(x.n)+'</b><span style="color:var(--muted)">'+esc(x.cls || "")+'</span><button type="button" class="btn ghost" data-trw="'+x.id+'">شهادة Word</button><button type="button" class="btn ghost" data-trp="'+x.id+'">شهادة صورة</button></div>'; }).join("");
+    el.innerHTML = (r.names.length ? '<div class="actions"><button type="button" class="btn" data-trall="w">شهادات الفصل كلها (Word للطباعة)</button><button type="button" class="btn" data-trall="p">صور الشهادات كلها (ملف مضغوط)</button></div>' : '') + r.names.map(function(x, i){ return '<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b style="flex:1;min-width:140px">'+esc(x.n)+'</b><span style="color:var(--muted)">'+esc(x.cls || "")+'</span><button type="button" class="btn ghost" data-trw="'+x.id+'">شهادة Word</button><button type="button" class="btn ghost" data-trp="'+x.id+'">شهادة صورة</button></div>'; }).join("");
   }
   function trAnnounce(){
     if(trToast || !isStaff || !isCounselor || !$("#disY")) return; disInit();
@@ -4680,6 +4680,16 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     if(!isStaff || !isCounselor) return;
     var tm = t.closest("[data-trm]");
     if(tm){ var ms = trMonths(), mv = +tm.dataset.trm, ix2 = ms.indexOf(mv); if(ix2 > -1) ms.splice(ix2, 1); else ms.push(mv); TM[trKey()] = ms; disSave(); trDraw(); return; }
+    var ta = t.closest("[data-trall]");
+    if(ta){
+      var nm = trCompute().names; if(!nm.length) return;
+      try{
+        if(ta.dataset.trall === "w") await repSave("شهادات الانضباط - "+trLabel()+".docx", await certDocx(nm, trLabel(), "term"));
+        else { var zt = new JSZip(); for(var qi = 0; qi < nm.length; qi++) zt.file((qi+1)+" - "+nm[qi].n+".png", await certPng(nm[qi], trLabel(), "term")); await repSave("صور شهادات الانضباط - "+trLabel()+".zip", await zt.generateAsync({type:"uint8array"})); }
+        audit("تنزيل شهادات انضباط", trLabel()+" ("+nm.length+")"); toast("تم التنزيل");
+      }catch(err){ if(err && err.code === "declined") return; toast("تعذر تجهيز الشهادات"); }
+      return;
+    }
     var tw = t.closest("[data-trw]"), tp = t.closest("[data-trp]");
     if(tw || tp){
       var tid = (tw || tp).dataset[tw ? "trw" : "trp"], it = trCompute().names.filter(function(x){ return String(x.id) === tid; })[0]; if(!it) return;
