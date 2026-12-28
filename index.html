@@ -582,9 +582,11 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     <h3 class="section-title" style="margin-top:14px">الطالبات المتحسنات</h3>
     <p class="hint">تُعدّ الطالبة متحسنة إذا خرجت من الضعف (كانت أقل من الحد وصارت فوقه) أو ارتفعت درجتها ٣ درجات فأكثر عن أي دوري سابق في المادة نفسها.</p>
     <div class="card scroll"><table class="pltab" id="grdImp"></table></div>
+    <div class="actions"><button type="button" class="btn" data-gcall="imp|w">شهادات المتحسنات (Word للطباعة)</button><button type="button" class="btn ghost" data-gcall="imp|p">صور الشهادات (ملف مضغوط)</button></div>
     <h3 class="section-title" style="margin-top:14px">الطالبات المتفوقات</h3>
     <p class="hint">الحاصلات على الدرجة الكاملة في الدوري (حسب الدرجة العظمى التي حدّدتها المعلمة عند الرفع).</p>
     <div class="card scroll"><table class="pltab" id="grdTop"></table></div>
+    <div class="actions"><button type="button" class="btn" data-gcall="top|w">شهادات المتفوقات (Word للطباعة)</button><button type="button" class="btn ghost" data-gcall="top|p">صور الشهادات (ملف مضغوط)</button></div>
     <h3 class="section-title" style="margin-top:14px">الطالبات اللاتي لم يختبرن</h3>
     <p class="hint">طالبات الفصل المسجّلات اللواتي لم تُحفظ لهن درجة في الدوري (غائبات، أو درجتهن ٠ أو ١، أو خانتهن فارغة).</p>
     <div class="card scroll"><table class="pltab" id="grdUnt"></table></div>
@@ -1105,7 +1107,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "28/12/2026 - 11:30 م بتوقيت السعودية";
+  var LASTUP = "29/12/2026 - 12:30 ص بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -4135,6 +4137,9 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var weak = [], imp = [], top = [];
     f.forEach(function(o){ var r = grdOne(o, th, ex); if(r.w) weak.push({o:o, e:r.w}); if(r.i) imp.push(r.i); if(r.t) top.push({o:o, e:r.t}); });
     weak.sort(function(a, b){ return a.e.g - b.e.g; }); imp.sort(function(a, b){ return b.d - a.d; });
+    var clsOfW = function(o){ return (sg[o.sid] || {}).cls || o.cls; };
+    window.__gcItems = {top:top.map(function(m){ return {n:m.o.n, cls:clsOfW(m.o), sub:m.o.sub, g:m.e.g, mx:m.e.mx, lb:m.e.lb}; }), imp:imp.map(function(m){ return {n:m.o.n, cls:clsOfW(m.o), sub:m.o.sub, g:m.q.g, pg:m.p.g, mx:m.q.mx, lb:m.q.lb, exit:(m.p.g <= th && m.q.g > th)}; })};
+    var gcBtn = function(k, i){ return '<td><button type="button" class="btn small ghost" data-gc2="'+k+':'+i+':w">Word</button> <button type="button" class="btn small ghost" data-gc2="'+k+':'+i+':p">صورة</button></td>'; };
     var seen = {}; all.forEach(function(o){ seen[o.sid+"|"+o.sub] = 1; });
     var mw = [], mi = [];
     LAGS.forEach(function(d){
@@ -4150,11 +4155,11 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     $("#grdWeak").innerHTML = weak.length ? '<thead><tr><th>✓</th><th>الطالبة</th><th>الفصل</th><th>المادة</th><th>الدوري</th><th>الدرجة</th><th>المعلمة</th><th></th></tr></thead><tbody>'+grdGrp(weak, function(w){ return (sg[w.o.sid] || {}).cls || w.o.cls; }, 8, sg, function(w, i){
       var k = w.o.sid+"|"+w.o.sub; return '<tr><td><input type="checkbox" data-gsel="'+esc(k)+'"'+(GRSEL[k] ? ' checked' : '')+'></td><td>'+esc(w.o.n)+'</td><td>'+esc((sg[w.o.sid] || {}).cls || w.o.cls)+'</td><td>'+esc(w.o.sub)+'</td><td>'+esc(w.e.lb)+'</td><td><b style="color:#b4231f">'+arNum(w.e.g)+'</b> من '+arNum(w.e.mx)+'</td><td>'+esc(w.o.t)+'</td><td>'+(added(w) ? '<span class="pill good">مضافة للمتأخرات</span>' : '')+'</td></tr>'; }).join("")+'</tbody>' : '<tbody><tr><td class="empty">لا توجد طالبات ضعيفات من الدرجات المرفوعة.</td></tr></tbody>';
     if(mw.length){ $("#grdWeak").innerHTML += '<tbody><tr><td colspan="8" style="background:var(--soft);font-weight:700">طالبات سجّلتهن المعلمات يدويًا في بيان المتأخرات ('+arNum(mw.length)+')</td></tr>'+mw.map(function(m){ return '<tr><td></td><td>'+esc(m.r.n)+'</td><td>'+esc((sg[m.r.sid] || {}).cls || m.r.cls)+'</td><td>'+esc(m.sub)+'</td><td><span class="pill warn">يدوي</span></td><td>'+(m.r.grade ? '<b style="color:#b4231f">'+esc(m.r.grade)+'</b>' : '—')+'</td><td>'+esc(m.d.n || "")+'</td><td>'+(m.r.rs ? '<small class="hint">'+esc(m.r.rs)+'</small>' : '')+'</td></tr>'; }).join("")+'</tbody>'; }
-    $("#grdImp").innerHTML = imp.length ? '<thead><tr><th>الطالبة</th><th>الفصل</th><th>المادة</th><th>من ← إلى</th><th>السبب</th><th>المعلمة</th><th>نموذج المعلمة</th></tr></thead><tbody>'+grdGrp(imp, function(m){ return (sg[m.o.sid] || {}).cls || m.o.cls; }, 7, sg, function(m){
-      return '<tr><td>'+esc(m.o.n)+'</td><td>'+esc((sg[m.o.sid] || {}).cls || m.o.cls)+'</td><td>'+esc(m.o.sub)+'</td><td>'+arNum(m.p.g)+' ← <b style="color:#1d7a4a">'+arNum(m.q.g)+'</b> <small class="hint">('+esc(m.p.lb)+' ← '+esc(m.q.lb)+')</small></td><td>'+m.why.map(function(x){ return '<span class="pill good">'+x+'</span>'; }).join(" ")+'</td><td>'+esc(m.o.t)+'</td><td>'+stPill(inDoc(m.o.tid, m.o.t, "imp", m.o.sid, m.o.sub))+'</td></tr>'; }).join("")+'</tbody>' : '<tbody><tr><td class="empty">'+(ex ? 'اختاري «آخر دوري» لعرض المتحسنات.' : 'لا توجد متحسنات بعد (تظهر عند رفع دوريين أو أكثر).')+'</td></tr></tbody>';
+    $("#grdImp").innerHTML = imp.length ? '<thead><tr><th>الطالبة</th><th>الفصل</th><th>المادة</th><th>من ← إلى</th><th>السبب</th><th>المعلمة</th><th>نموذج المعلمة</th><th>شهادة</th></tr></thead><tbody>'+grdGrp(imp, function(m){ return (sg[m.o.sid] || {}).cls || m.o.cls; }, 8, sg, function(m, ii){
+      return '<tr><td>'+esc(m.o.n)+'</td><td>'+esc((sg[m.o.sid] || {}).cls || m.o.cls)+'</td><td>'+esc(m.o.sub)+'</td><td>'+arNum(m.p.g)+' ← <b style="color:#1d7a4a">'+arNum(m.q.g)+'</b> <small class="hint">('+esc(m.p.lb)+' ← '+esc(m.q.lb)+')</small></td><td>'+m.why.map(function(x){ return '<span class="pill good">'+x+'</span>'; }).join(" ")+'</td><td>'+esc(m.o.t)+'</td><td>'+stPill(inDoc(m.o.tid, m.o.t, "imp", m.o.sid, m.o.sub))+'</td>'+gcBtn("imp", ii)+'</tr>'; }).join("")+'</tbody>' : '<tbody><tr><td class="empty">'+(ex ? 'اختاري «آخر دوري» لعرض المتحسنات.' : 'لا توجد متحسنات بعد (تظهر عند رفع دوريين أو أكثر).')+'</td></tr></tbody>';
     if(mi.length){ $("#grdImp").innerHTML += '<tbody><tr><td colspan="5" style="background:var(--soft);font-weight:700">متحسنات سجّلتهن المعلمات يدويًا ('+arNum(mi.length)+')</td></tr>'+mi.map(function(m){ return '<tr><td>'+esc(m.r.n)+'</td><td>'+esc((sg[m.r.sid] || {}).cls || m.r.cls)+'</td><td>'+esc(m.sub)+'</td><td>'+esc(m.r.prev || "—")+' ← <b style="color:#1d7a4a">'+esc(m.r.cur || "—")+'</b></td><td><span class="pill good">'+esc(m.d.n || "المعلمة")+'</span>'+(m.r.rf ? ' <small class="hint">'+esc(m.r.rf)+'</small>' : '')+'</td></tr>'; }).join("")+'</tbody>'; }
-    $("#grdTop").innerHTML = top.length ? '<thead><tr><th>الطالبة</th><th>الفصل</th><th>المادة</th><th>الدوري</th><th>الدرجة</th><th>المعلمة</th><th>نموذج المعلمة</th></tr></thead><tbody>'+grdGrp(top, function(m){ return (sg[m.o.sid] || {}).cls || m.o.cls; }, 7, sg, function(m){
-      return '<tr><td>'+esc(m.o.n)+'</td><td>'+esc((sg[m.o.sid] || {}).cls || m.o.cls)+'</td><td>'+esc(m.o.sub)+'</td><td>'+esc(m.e.lb)+'</td><td><b style="color:#1d7a4a">'+arNum(m.e.g)+'</b> من '+arNum(m.e.mx)+'</td><td>'+esc(m.o.t)+'</td><td>'+stPill(inDoc(m.o.tid, m.o.t, "top", m.o.sid, m.o.sub))+'</td></tr>'; }).join("")+'</tbody>' : '<tbody><tr><td class="hint">لا توجد طالبات حاصلات على الدرجة الكاملة بحسب الاختيار.</td></tr></tbody>';
+    $("#grdTop").innerHTML = top.length ? '<thead><tr><th>الطالبة</th><th>الفصل</th><th>المادة</th><th>الدوري</th><th>الدرجة</th><th>المعلمة</th><th>نموذج المعلمة</th><th>شهادة</th></tr></thead><tbody>'+grdGrp(top, function(m){ return (sg[m.o.sid] || {}).cls || m.o.cls; }, 8, sg, function(m, ii){
+      return '<tr><td>'+esc(m.o.n)+'</td><td>'+esc((sg[m.o.sid] || {}).cls || m.o.cls)+'</td><td>'+esc(m.o.sub)+'</td><td>'+esc(m.e.lb)+'</td><td><b style="color:#1d7a4a">'+arNum(m.e.g)+'</b> من '+arNum(m.e.mx)+'</td><td>'+esc(m.o.t)+'</td><td>'+stPill(inDoc(m.o.tid, m.o.t, "top", m.o.sid, m.o.sub))+'</td>'+gcBtn("top", ii)+'</tr>'; }).join("")+'</tbody>' : '<tbody><tr><td class="hint">لا توجد طالبات حاصلات على الدرجة الكاملة بحسب الاختيار.</td></tr></tbody>';
     var n = Object.keys(GRSEL).length; $("#grdAdd").textContent = "إضافة المحدّدات إلى المتأخرات دراسيًا ("+arNum(n)+")";
     var ul = grdUntList(ALL ? "*" : GRT, ex).filter(function(u){ var s = sg[u.sid] || {}; return (!g || String(s.g) === g) && (!c || u.cls === c) && (!sb || u.sub === sb); });
     $("#grdUnt").innerHTML = ul.length ? '<thead><tr><th>الطالبة</th><th>الفصل</th><th>المادة</th><th>الدوري</th><th>المعلمة</th></tr></thead><tbody>'+grdGrp(ul, function(u){ return u.cls; }, 5, sg, function(u){ return '<tr><td>'+esc(u.n)+'</td><td>'+esc(u.cls)+'</td><td>'+esc(u.sub)+'</td><td>'+esc(u.lb)+'</td><td>'+esc(u.t || "")+'</td></tr>'; }).join("")+'</tbody>' : '<tbody><tr><td class="hint">لا توجد.</td></tr></tbody>';
@@ -4720,59 +4725,79 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var hit = students.filter(function(x){ return String(x.n).indexOf(q) > -1 && !have[x.id]; }).slice(0, 8);
     box.innerHTML = hit.length ? hit.map(function(x){ return '<button type="button" class="chip" data-disadd="'+x.id+'">'+esc(x.n)+' — '+esc(x.cls || "")+'</button>'; }).join("") : '<span class="hint">لا توجد نتائج</span>';
   }
+  /* شهادات المدرسة على تصميمها المعتمد (خلفية forms/cert-bg.png) — تُرسم بيانات الطالبة والنص فوقها */
+  var CERT_BG = null;
+  async function certBg(){
+    if(CERT_BG) return CERT_BG;
+    CERT_BG = await new Promise(function(ok, no){ var i = new Image(); i.onload = function(){ ok(i); }; i.onerror = no; i.src = "/forms/cert-bg.png"; });
+    return CERT_BG;
+  }
+  function certSpec(it, label, kind){
+    var yr = (($("#disY") || {}).value) || "1448", n = function(v){ return arNum(String(v)); }; label = n(label || "");
+    if(kind === "top") return {title:"شهادة تفوق", lead:"تهنئ إدارة المرحلة الثانوية بمدارس الذكر", body:"لحصولها على الدرجة الكاملة ("+n(it.g)+" من "+n(it.mx)+") في مادة "+(it.sub || "")+" في الدوري "+(it.lb || "")+" لعام "+n(yr)+" هـ، سائلين لها دوام التفوق والسداد."};
+    if(kind === "imp") return {title:"شهادة تميّز وتحسّن", lead:"تشكر إدارة المرحلة الثانوية بمدارس الذكر", body:(it.exit ? "لتحسّن مستواها الدراسي في مادة "+(it.sub || "")+" وخروجها من دائرة الضعف، إذ ارتفعت درجتها من "+n(it.pg)+" إلى "+n(it.g)+" في الدوري "+(it.lb || "") : "لارتفاع درجتها في مادة "+(it.sub || "")+" من "+n(it.pg)+" إلى "+n(it.g)+" في الدوري "+(it.lb || ""))+"، سائلين لها دوام التوفيق والسداد."};
+    if(kind === "term") return {title:"شكر وتقدير", lead:"تشكر إدارة المرحلة الثانوية بمدارس الذكر", body:"لانضباطها في الدوام المدرسي خلال جميع شهور الفصل الدراسي "+label+"، سائلين لها التوفيق والسداد."};
+    return {title:"شكر وتقدير", lead:"تشكر إدارة المرحلة الثانوية بمدارس الذكر", body:"لانضباطها في الدوام المدرسي خلال شهر "+label+"، سائلين لها التوفيق والسداد."};
+  }
+  async function certCanvas(it, label, kind){
+    var sp = certSpec(it, label, kind), bg = await certBg(), W = 1754, H = 1240, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var c = cv.getContext("2d"), ff = getComputedStyle(document.body).fontFamily || "sans-serif", PL = "#801850", GR = "#6fa88b";
+    try{ await document.fonts.ready; }catch(e){}
+    c.drawImage(bg, 0, 0, W, H); c.scale(W / 1280, H / 903); c.direction = "rtl";
+    function t(txt, x, y, sz, col, wt, al){ c.font = (wt || 500)+" "+sz+"px "+ff; c.fillStyle = col; c.textAlign = al || "center"; c.fillText(txt, x, y); }
+    t(sp.title, 640, 160, 86, PL, 800);
+    t(sp.lead, 640, 262, 34, PL, 600);
+    /* سطر الطالبة: الطالبة: الاسم   بالصف: الفصل (يمين ← يسار) */
+    var segs = [["الطالبة: ", 40, PL, 600], [it.n || "", 54, GR, 800]]; if(it.cls) segs.push(["     بالصف: ", 40, PL, 600], [it.cls, 50, GR, 800]);
+    var tot = 0, k0 = 1; function meas(){ tot = 0; segs.forEach(function(g){ c.font = g[3]+" "+Math.round(g[1]*k0)+"px "+ff; g[4] = c.measureText(g[0]).width; tot += g[4]; }); }
+    meas(); while(tot > 980 && k0 > 0.5){ k0 -= 0.05; meas(); }
+    var x = 640 + tot / 2; segs.forEach(function(g){ t(g[0], x, 338, Math.round(g[1]*k0), g[2], g[3], "right"); x -= g[4]; });
+    /* النص: سطران كحد أقصى، ويصغر الخط عند الحاجة */
+    var sz = 40, lines;
+    function wrap(){ c.font = "500 "+sz+"px "+ff; var ws = sp.body.split(" "), out = [], cur = ""; ws.forEach(function(w){ var tt = cur ? cur+" "+w : w; if(c.measureText(tt).width > 1000 && cur){ out.push(cur); cur = w; } else cur = tt; }); if(cur) out.push(cur); return out; }
+    lines = wrap(); while(lines.length > 2 && sz > 28){ sz -= 2; lines = wrap(); }
+    lines.forEach(function(l, k){ t(l, 670, 455 + k * 62, sz, "#000", 500); });
+    t("موجهة الطالبات:", 1010, 605, 36, PL, 700); t("نهى محمد عاتق الأحمدي", 1010, 672, 38, "#000", 600);
+    t("قائدة المدرسة:", 310, 605, 36, PL, 700); t("فاتن عبدالله اللبان", 310, 672, 38, "#000", 600);
+    return cv;
+  }
+  async function certPng(it, label, kind){
+    var cv = await certCanvas(it, label, kind), b = await new Promise(function(ok){ cv.toBlob(ok, "image/png"); });
+    return new Uint8Array(await b.arrayBuffer());
+  }
+  /* ملف Word للطباعة: صفحة A4 أفقية لكل شهادة (الصورة بملء الصفحة) */
   async function certDocx(list, label, kind){
-    var TT = kind === "term" ? ["شهادة انضباط","تتشرف وحدة توجيه الطالبات بتكريم الطالبة","لانضباطها في جميع شهور الفصل الدراسي "] : ["شهادة شكر وتقدير","تتقدم وحدة توجيه الطالبات بخالص الشكر والتقدير للطالبة","لانضباطها وحسن سلوكها والتزامها خلال شهر "];
     if(!window.JSZip) throw new Error("jszip");
-    function x(t){ return String(t == null ? "" : t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
-    function p(t, o){ o = o || {}; return '<w:p><w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="'+(o.sb || 80)+'" w:after="'+(o.sa || 80)+'"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Traditional Arabic" w:hAnsi="Traditional Arabic" w:cs="Traditional Arabic"/>'+(o.b ? '<w:b/><w:bCs/>' : '')+'<w:color w:val="'+(o.k || "2b2540")+'"/><w:sz w:val="'+(o.z || 36)+'"/><w:szCs w:val="'+(o.z || 36)+'"/><w:rtl/></w:rPr><w:t xml:space="preserve">'+x(t)+'</w:t></w:r></w:p>'; }
-    var logo = null; try{ var rs = await fetch("/thikr-logo.png"); if(rs.ok) logo = await rs.arrayBuffer(); }catch(e){}
-    var img = logo ? '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="1000000" cy="998000"/><wp:docPr id="1" name="logo"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId9"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1000000" cy="998000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>' : '';
-    var body = list.map(function(it, i){
-      return (i ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : '') + img +
-        p("مدارس الذكر الأهلية – المرحلة الثانوية", {z:30, b:true, k:"5b4a99"}) +
-        p(TT[0], {z:88, b:true, k:"5b4a99", sb:200, sa:200}) +
-        p(TT[1], {z:36, sb:160}) +
-        p(it.n, {z:64, b:true, sb:120, sa:120}) +
-        p(it.cls ? "الصف: "+it.cls : "", {z:34}) +
-        p(TT[2]+label, {z:38, sb:160}) +
-        p("نسأل الله لها دوام التوفيق والسداد", {z:36, sb:100, sa:300}) +
-        p("موجهة الطالبات: نهى محمد عاتق الأحمدي          مديرة المدرسة: فاتن عبدالله اللبان", {z:30, sb:300});
-    }).join('');
-    var doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>'+body+'<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="900" w:right="1200" w:bottom="700" w:left="1200" w:header="400" w:footer="400"/><w:pgBorders w:offsetFrom="page"><w:top w:val="double" w:sz="18" w:space="24" w:color="7a6aa8"/><w:left w:val="double" w:sz="18" w:space="24" w:color="7a6aa8"/><w:bottom w:val="double" w:sz="18" w:space="24" w:color="7a6aa8"/><w:right w:val="double" w:sz="18" w:space="24" w:color="7a6aa8"/></w:pgBorders><w:bidi/></w:sectPr></w:body></w:document>';
-    var z = new JSZip();
-    z.file("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+    var z = new JSZip(), rels = "", body = "", EW = 10692000, EH = 7500000;
+    for(var i = 0; i < list.length; i++){
+      var cv = await certCanvas(list[i], label, list[i].kind || kind), b = await new Promise(function(ok){ cv.toBlob(ok, "image/jpeg", 0.93); });
+      z.file("word/media/c"+(i+1)+".jpeg", new Uint8Array(await b.arrayBuffer()));
+      rels += '<Relationship Id="rIdC'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/c'+(i+1)+'.jpeg"/>';
+      body += '<w:p><w:pPr>'+(i ? '<w:pageBreakBefore/>' : '')+'<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+EW+'" cy="'+EH+'"/><wp:docPr id="'+(i+1)+'" name="cert'+(i+1)+'"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="'+(i+1)+'" name="c'+(i+1)+'.jpeg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdC'+(i+1)+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+EW+'" cy="'+EH+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+    }
+    var doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>'+body+'<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="0" w:right="0" w:bottom="0" w:left="0" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>';
+    z.file("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
     z.file("_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
-    z.file("word/_rels/document.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+(logo ? '<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/>' : '')+'</Relationships>');
-    if(logo) z.file("word/media/logo.png", logo);
+    z.file("word/_rels/document.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels+'</Relationships>');
     z.file("word/document.xml", doc);
     return z.generateAsync({type:"uint8array", compression:"DEFLATE"});
   }
-  async function certPng(it, label, kind){
-    var TT = kind === "term" ? ["شهادة انضباط","تتشرف وحدة توجيه الطالبات بتكريم الطالبة","لانضباطها في جميع شهور الفصل الدراسي "] : ["شهادة شكر وتقدير","تتقدم وحدة توجيه الطالبات بخالص الشكر والتقدير للطالبة","لانضباطها وحسن سلوكها والتزامها خلال شهر "];
-    var W = 1754, H = 1240, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    var c = cv.getContext("2d"), ff = getComputedStyle(document.body).fontFamily || "sans-serif";
-    try{ await document.fonts.ready; }catch(e){}
-    var g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#FBFEFC"); g.addColorStop(1, "#eef8f5"); c.fillStyle = g; c.fillRect(0, 0, W, H);
-    c.strokeStyle = "#7a6aa8"; c.lineWidth = 8; c.strokeRect(40, 40, W-80, H-80); c.lineWidth = 2; c.strokeRect(62, 62, W-124, H-124);
-    c.textAlign = "center"; c.direction = "rtl";
+  document.addEventListener("click", async function(e){
+    if(!isStaff || !isCounselor) return;
+    var b1 = e.target.closest && e.target.closest("[data-gc2]"), ba = e.target.closest && e.target.closest("[data-gcall]");
+    if(!b1 && !ba) return;
+    var it = window.__gcItems || {top:[], imp:[]}, kind, list, one = false, fmt;
+    if(b1){ var p = b1.dataset.gc2.split(":"); kind = p[0]; list = [it[kind][+p[1]]]; fmt = p[2]; one = true; }
+    else { var q = ba.dataset.gcall.split("|"); kind = q[0]; fmt = q[1]; list = it[kind] || []; }
+    list = list.filter(Boolean); if(!list.length){ toast("لا توجد طالبات"); return; }
+    var nm = kind === "top" ? "شهادة تفوق" : "شهادة تميّز وتحسّن";
     try{
-      var im = await new Promise(function(ok, no){ var i = new Image(); i.onload = function(){ ok(i); }; i.onerror = no; i.src = "/thikr-logo.png"; });
-      c.drawImage(im, W/2 - 70, 100, 140, 140 * im.height / im.width);
-    }catch(e){}
-    function t(txt, y, sz, col, wt){ c.font = (wt || 500)+" "+sz+"px "+ff; c.fillStyle = col || "#25382F"; c.fillText(txt, W/2, y); }
-    t("مدارس الذكر الأهلية – المرحلة الثانوية", 300, 38, "#47684F", 700);
-    t(TT[0], 420, 96, "#47684F", 800);
-    t(TT[1], 530, 42);
-    t(it.n, 650, 78, "#25382F", 800);
-    if(it.cls) t("الصف: "+it.cls, 725, 38, "#6b6585");
-    t(TT[2]+label, 820, 44);
-    t("نسأل الله لها دوام التوفيق والسداد", 900, 40, "#47684F");
-    c.font = "500 34px "+ff; c.fillStyle = "#25382F";
-    c.fillText("موجهة الطالبات: نهى محمد عاتق الأحمدي", W*0.72, 1060);
-    c.fillText("مديرة المدرسة: فاتن عبدالله اللبان", W*0.28, 1060);
-    var b = await new Promise(function(ok){ cv.toBlob(ok, "image/png"); });
-    return new Uint8Array(await b.arrayBuffer());
-  }
+      if(fmt === "w") await repSave((one ? nm+" - "+list[0].n : nm+" - "+list.length+" طالبة")+".docx", await certDocx(list, "", kind));
+      else if(one) await repSave(nm+" - "+list[0].n+".png", await certPng(list[0], "", kind));
+      else { var zz = new JSZip(); for(var q2 = 0; q2 < list.length; q2++) zz.file((q2+1)+" - "+list[q2].n+".png", await certPng(list[q2], "", kind)); await repSave(nm+" - صور.zip", await zz.generateAsync({type:"uint8array"})); }
+      audit("تنزيل شهادات", nm+" ("+list.length+")"); toast("تم التنزيل");
+    }catch(err){ if(err && err.code === "declined") return; toast("تعذر تجهيز الشهادة"); }
+  });
   document.addEventListener("input", function(e){ if(e.target && e.target.id === "disQ") disSearch(); });
   document.addEventListener("change", function(e){ if(e.target && (e.target.id === "disY" || e.target.id === "disM" || e.target.id === "trT")){ disDraw(); disSearch(); } });
   document.addEventListener("click", async function(e){
