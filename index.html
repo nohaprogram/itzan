@@ -1105,7 +1105,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "28/12/2026 - 09:00 م بتوقيت السعودية";
+  var LASTUP = "28/12/2026 - 09:30 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -2998,7 +2998,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     }
     if((b = e.target.closest("#tfTabs [data-t]"))){
       $$("#tfTabs .tab").forEach(function(x){ x.setAttribute("aria-pressed", x === b); });
-      $("#tfWeekly").hidden = b.dataset.t !== "weekly"; $("#tfPlan").hidden = b.dataset.t !== "plan"; $("#tfHonor").hidden = b.dataset.t !== "honor"; $("#tfLag").hidden = b.dataset.t !== "lag"; $("#tfGrd").hidden = b.dataset.t !== "grd"; if(b.dataset.t === "grd"){ renderGrd(); grdLoadMine(); } $("#tfDis").hidden = b.dataset.t !== "dis"; if(b.dataset.t === "dis") nomDraw(); return;
+      $("#tfWeekly").hidden = b.dataset.t !== "weekly"; $("#tfPlan").hidden = b.dataset.t !== "plan"; $("#tfHonor").hidden = b.dataset.t !== "honor"; $("#tfLag").hidden = b.dataset.t !== "lag"; $("#tfGrd").hidden = b.dataset.t !== "grd"; if(b.dataset.t === "grd"){ renderGrd(); grdLoadMine(); } if(b.dataset.t === "honor" || b.dataset.t === "lag") grdLoadMine(); $("#tfDis").hidden = b.dataset.t !== "dis"; if(b.dataset.t === "dis") nomDraw(); return;
     }
     if((b = e.target.closest("[data-act]"))){
       var a = b.dataset.act, i = +b.dataset.i;
@@ -3881,7 +3881,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     o += anaHtml("anaT");
     el.innerHTML = o;
   }
-  async function grdLoadMine(){ var id = myTid(); if(!id || !DB) return; try{ var sn = await DB.doc("lagRows/"+id).get(); GRM = (sn.exists && ((sn.data().gr || {}).ex)) || []; renderGrd(); if(GRM.length && !window.__grdSynced){ window.__grdSynced = 1; setTimeout(function(){ grdResync(false); }, 2500); } }catch(e){} }
+  async function grdLoadMine(){ var id = myTid(); if(!id || !DB) return; try{ var sn = await DB.doc("lagRows/"+id).get(); GRM = (sn.exists && ((sn.data().gr || {}).ex)) || []; renderGrd(); renderHonor(); renderLag(); if(GRM.length && !window.__grdSynced){ window.__grdSynced = 1; setTimeout(function(){ grdResync(false); }, 2500); } }catch(e){} }
   /* غير المختبرات: طالبات الفصل المسجّلات اللواتي لم تُحفظ لهن درجة (غائبات أو ٠/١ أو خانة فارغة) */
   function grdUntested(e){
     var tested = (e.rows || []).filter(function(r){ return r.g > 1; }).length;
@@ -3944,8 +3944,9 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   }
   var GRC = [];
   function grdPanel(kind, title){
-    if(!myTid() || !GRM.length) return "";
-    var c = grdCands()[kind]; if(!c.length) return "";
+    if(!myTid()) return '<p class="hint">تظهر هنا مقترحات «'+title.split(" (")[0]+'» بعد دخول المعلمة بكودها وحفظ درجات الدوريات.</p>';
+    if(!GRM.length) return '<p class="hint">لا توجد درجات محفوظة بعد. ارفعي درجات الدوري من تبويب «درجات الدوريات» فتظهر هنا القوائم المقترحة.</p>';
+    var c = grdCands()[kind]; if(!c.length) return '<p class="hint">لا توجد طالبات مقترحات في هذه القائمة من درجاتك المحفوظة.</p>';
     var on = function(x){ return S.h[kind].some(function(r){ return String(r.sid) === String(x.sid) && r.subj === x.sub; }); }, n = 0;
     var rows = c.map(function(x){ var i = GRC.push(x) - 1, a = on(x); if(a) n++;
       return '<tr><td>'+ea(x.n)+'</td><td>'+ea(x.cls)+'</td><td>'+ea(x.sub)+'</td><td>'+x.txt+'</td><td><button type="button" class="btn small'+(a ? '' : ' ghost')+'" data-gc="'+i+'" aria-pressed="'+a+'">'+(a ? 'مضافة ✓ (إلغاء)' : 'إضافة')+'</button></td></tr>'; }).join("");
@@ -3969,6 +3970,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     }catch(er){}
     tfRedrawAll();
   });
+  setTimeout(function(){ grdLoadMine(); }, 2500); setTimeout(function(){ grdLoadMine(); }, 8000);
   /* إعادة التصنيف من كل الدرجات المحفوظة (للدوريات المرفوعة قبل التصنيف التلقائي أو إن لم تظهر القوائم) */
   var GRSYNC = false;
   async function grdResync(manual){
