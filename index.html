@@ -1107,7 +1107,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "29/12/2026 - 12:30 ص بتوقيت السعودية";
+  var LASTUP = "29/12/2026 - 12:50 ص بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -4138,7 +4138,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     f.forEach(function(o){ var r = grdOne(o, th, ex); if(r.w) weak.push({o:o, e:r.w}); if(r.i) imp.push(r.i); if(r.t) top.push({o:o, e:r.t}); });
     weak.sort(function(a, b){ return a.e.g - b.e.g; }); imp.sort(function(a, b){ return b.d - a.d; });
     var clsOfW = function(o){ return (sg[o.sid] || {}).cls || o.cls; };
-    window.__gcItems = {top:top.map(function(m){ return {n:m.o.n, cls:clsOfW(m.o), sub:m.o.sub, g:m.e.g, mx:m.e.mx, lb:m.e.lb}; }), imp:imp.map(function(m){ return {n:m.o.n, cls:clsOfW(m.o), sub:m.o.sub, g:m.q.g, pg:m.p.g, mx:m.q.mx, lb:m.q.lb, exit:(m.p.g <= th && m.q.g > th)}; })};
+    window.__gcItems = {top:top.map(function(m){ return {n:m.o.n, cls:clsOfW(m.o), sub:m.o.sub, g:m.e.g, mx:m.e.mx, lb:m.e.lb, t:m.o.t}; }), imp:imp.map(function(m){ return {n:m.o.n, cls:clsOfW(m.o), sub:m.o.sub, g:m.q.g, pg:m.p.g, mx:m.q.mx, lb:m.q.lb, exit:(m.p.g <= th && m.q.g > th)}; })};
     var gcBtn = function(k, i){ return '<td><button type="button" class="btn small ghost" data-gc2="'+k+':'+i+':w">Word</button> <button type="button" class="btn small ghost" data-gc2="'+k+':'+i+':p">صورة</button></td>'; };
     var seen = {}; all.forEach(function(o){ seen[o.sid+"|"+o.sub] = 1; });
     var mw = [], mi = [];
@@ -4734,7 +4734,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   }
   function certSpec(it, label, kind){
     var yr = (($("#disY") || {}).value) || "1448", n = function(v){ return arNum(String(v)); }; label = n(label || "");
-    if(kind === "top") return {title:"شهادة تفوق", lead:"تهنئ إدارة المرحلة الثانوية بمدارس الذكر", body:"لحصولها على الدرجة الكاملة ("+n(it.g)+" من "+n(it.mx)+") في مادة "+(it.sub || "")+" في الدوري "+(it.lb || "")+" لعام "+n(yr)+" هـ، سائلين لها دوام التفوق والسداد."};
+    if(kind === "top") return {title:"شهادة تفوق", lead:"تهنئ إدارة المرحلة الثانوية بمدارس الذكر", body:"لتفوقها في مادة "+(it.sub || "")+"، سائلين لها دوام التفوق والسداد."};
     if(kind === "imp") return {title:"شهادة تميّز وتحسّن", lead:"تشكر إدارة المرحلة الثانوية بمدارس الذكر", body:(it.exit ? "لتحسّن مستواها الدراسي في مادة "+(it.sub || "")+" وخروجها من دائرة الضعف، إذ ارتفعت درجتها من "+n(it.pg)+" إلى "+n(it.g)+" في الدوري "+(it.lb || "") : "لارتفاع درجتها في مادة "+(it.sub || "")+" من "+n(it.pg)+" إلى "+n(it.g)+" في الدوري "+(it.lb || ""))+"، سائلين لها دوام التوفيق والسداد."};
     if(kind === "term") return {title:"شكر وتقدير", lead:"تشكر إدارة المرحلة الثانوية بمدارس الذكر", body:"لانضباطها في الدوام المدرسي خلال جميع شهور الفصل الدراسي "+label+"، سائلين لها التوفيق والسداد."};
     return {title:"شكر وتقدير", lead:"تشكر إدارة المرحلة الثانوية بمدارس الذكر", body:"لانضباطها في الدوام المدرسي خلال شهر "+label+"، سائلين لها التوفيق والسداد."};
@@ -4757,7 +4757,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     function wrap(){ c.font = "500 "+sz+"px "+ff; var ws = sp.body.split(" "), out = [], cur = ""; ws.forEach(function(w){ var tt = cur ? cur+" "+w : w; if(c.measureText(tt).width > 1000 && cur){ out.push(cur); cur = w; } else cur = tt; }); if(cur) out.push(cur); return out; }
     lines = wrap(); while(lines.length > 2 && sz > 28){ sz -= 2; lines = wrap(); }
     lines.forEach(function(l, k){ t(l, 670, 455 + k * 62, sz, "#000", 500); });
-    t("موجهة الطالبات:", 1010, 605, 36, PL, 700); t("نهى محمد عاتق الأحمدي", 1010, 672, 38, "#000", 600);
+    t(kind === "top" ? "معلمة المادة:" : "موجهة الطالبات:", 1010, 605, 36, PL, 700); t(kind === "top" ? (it.t || "............................") : "نهى محمد عاتق الأحمدي", 1010, 672, 38, "#000", 600);
     t("قائدة المدرسة:", 310, 605, 36, PL, 700); t("فاتن عبدالله اللبان", 310, 672, 38, "#000", 600);
     return cv;
   }
