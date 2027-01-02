@@ -406,7 +406,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   <details class="addbox" data-staff hidden><summary>تعديل الإحصائيات</summary>
     <form class="form" id="hsForm"><label for="hsOv">عدد «البرامج والفعاليات» (يدوي — اتركيه فارغًا ليُحسب تلقائيًا من الشواهد)<input type="number" id="hsOv" min="0" placeholder="تلقائي"></label><label for="hsBm">مستفيدات إضافيات (إدخال يدوي، يُضاف إلى ما في الشواهد)<input type="number" id="hsBm" min="0" value="0"></label><div id="hsRows"></div>
       <div><button class="btn small ghost" type="button" id="hsAdd">+ إضافة بند</button> <button class="btn" type="submit">حفظ</button></div>
-      <div class="card" id="ptnBox" style="margin-top:12px" hidden><b>الشراكات المجتمعية</b><p class="hint" style="margin:4px 0 8px">أُضيفت شواهد الشراكات الأربعة عشر إلى البرامج تلقائيًا. لإرفاق صور وفيديوهات كل شراكة: اختاري ملفات PPTX (يبدأ اسم كل ملف برقمه، مثل <span dir="ltr">1-…</span>) فتُرفع صورها وفيديوهاتها (حتى ٢٠ ميغابايت للملف) إلى شاهدها.</p>
+      <div class="card" id="ptnBox" style="margin-top:12px" hidden><b>الشراكات المجتمعية</b><p class="hint" style="margin:4px 0 8px">أُضيفت شواهد الشراكات الأربعة عشر إلى البرامج تلقائيًا (ستة منها لقاءات أمهات تُحسب في بندها، فيظهر هنا ٨). لإرفاق صور وفيديوهات كل شراكة: اختاري ملفات PPTX (يبدأ اسم كل ملف برقمه، مثل <span dir="ltr">1-…</span>) فتُرفع صورها وفيديوهاتها (حتى ٢٠ ميغابايت للملف) إلى شاهدها.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn small" style="cursor:pointer">اختيار ملفات الشراكات (PPTX)<input type="file" id="ptnFiles" accept=".pptx" multiple hidden></label> <button class="btn small ghost" type="button" id="ptnRe">إعادة إضافة الشواهد الناقصة</button></div>
         <div class="hint" id="ptnMsg" style="margin-top:6px"></div></div></form>
   </details>
@@ -1112,7 +1112,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
 
   /* ---------- routing ---------- */
   var views = ["home","services","programs","lists","games","surveys","scales","plist","tforms","booking","staff","login"];
-  var LASTUP = "02/01/2027 - 01:00 م بتوقيت السعودية";
+  var LASTUP = "02/01/2027 - 01:10 م بتوقيت السعودية";
   (function(){ var el = document.getElementById("lastUp"); if(el) el.textContent = LASTUP; })();
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-fb]"); if(!b) return;
@@ -5177,7 +5177,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       if(sn.exists && !isStaff && sn.data().tot !== undefined){ HSTTOT = sn.data().tot; HPROGS = sn.data().progs || []; }
       if(sn.exists){ var hd = sn.data(); THX = hd.thx || []; thxDraw(); HSTBM = +hd.bm || 0; HSTOV = (hd.ov === undefined ? 16 : (+hd.ov || 0)); if(!isStaff && HSTOV > 0) HSTTOT = HSTOV; if($("#hsOv")) $("#hsOv").value = HSTOV || ""; if(!isStaff) HSTBEN = +hd.ben || 0; if($("#hsBm")) $("#hsBm").value = HSTBM; reachDraw(); }
       if(sn.exists && sn.data().people && !isStaff){ PEOPLE = sn.data().people; peopleDraw(); }
-      if(sn.exists && sn.data().items && sn.data().items.length){ HST = sn.data().items.map(function(x){ if(x.l === PT_OLD){ x = {l:PT_LABEL, s:x.s || "", m:0, ov:PTN.length, a:x.a || [], ic:"link"}; } var ov = x.ov === undefined ? (/لقاءات الأمهات|مجالس/.test(x.l) ? 6 : /الشراكات/.test(x.l) ? PTN.length : 0) : (+x.ov || 0); return {l:x.l, s:x.s || "", m:x.m || 0, n:ov > 0 ? ov : (x.n || 0), ov:ov, auto:x.a || [], ic:x.ic || "star"}; }); if(isStaff){ hstCalc(); } hstDraw(); }
+      if(sn.exists && sn.data().items && sn.data().items.length){ HST = sn.data().items.map(function(x){ if(x.l === PT_OLD || (x.l === PT_LABEL && +x.ov === PTN.length)){ x = {l:PT_LABEL, s:x.s || "", m:0, ov:PTN_N, a:x.a || [], ic:"link"}; } var ov = x.ov === undefined ? (/لقاءات الأمهات|مجالس/.test(x.l) ? 6 : /الشراكات/.test(x.l) ? PTN_N : 0) : (+x.ov || 0); return {l:x.l, s:x.s || "", m:x.m || 0, n:ov > 0 ? ov : (x.n || 0), ov:ov, auto:x.a || [], ic:x.ic || "star"}; }); if(isStaff){ hstCalc(); } hstDraw(); }
     });
     if(isStaff){
       onDoc("lists/disc", function(sn){ var d0 = sn.exists ? sn.data() : {}; DIS = d0.m || {}; MONS = d0.mons || []; TM = d0.tm || {}; DPEND = d0.pend || []; try{ pendDraw(); }catch(e){} myMon = !!(myTid() && MONS.indexOf(myTid()) > -1); nomShowTab(); if(myMon) nomLoad(); if($("#d-dis") && !$("#d-dis").hidden) disDraw(); else trAnnounce(); });
@@ -5197,7 +5197,7 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
       fupDraw();
     });
     onDoc("progStaff/main", function(sn){
-      if(sn.exists){ var d = sn.data(); PROG.evidence = d.evidence || {}; PROG.initiatives = d.initiatives || {}; PROG.media = d.media || {}; PROG.plan = d.plan || []; PROG.partners = d.partners || []; PROG.ptnv = d.ptnv || 0; if(isCounselor && !PROG.ptnv){ PROG.ptnv = 1; ptnSync(); saveStf(); } if(typeof ptListDraw === "function") ptListDraw(); calcApps(); if(typeof planDraw === "function") planDraw(); if(isStaff){ autoCatOnce(); hstCalc(); hstDraw(); hstSave(); } if(curPid) progDetail(); }
+      if(sn.exists){ var d = sn.data(); PROG.evidence = d.evidence || {}; PROG.initiatives = d.initiatives || {}; PROG.media = d.media || {}; PROG.plan = d.plan || []; PROG.partners = d.partners || []; PROG.ptnv = d.ptnv || 0; if(isCounselor && (PROG.ptnv || 0) < 2){ PROG.ptnv = 2; ptnSync(); saveStf(); } if(typeof ptListDraw === "function") ptListDraw(); calcApps(); if(typeof planDraw === "function") planDraw(); if(isStaff){ autoCatOnce(); hstCalc(); hstDraw(); hstSave(); } if(curPid) progDetail(); }
     });
     onColl("parts", function(sn){ PARTS = flat(sn).sort(function(a,b){ return b.id - a.id; }); nfCheck("parts", PARTS, function(){ return "طلب مشاركة جديد"; }); refreshDash(); if(curPid) progDetail(); });
     inbox = []; bookings = []; scResults = []; PL = []; EVR = []; students = []; teachers = [];
@@ -5433,20 +5433,21 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
   // قائمة الشراكات الموثّقة (نموذج توثيق فعالية الشراكة): pid البرنامج، t العنوان، dt التاريخ كما في النموذج، w الجهة المشاركة، re للتعرّف على شاهد موجود
   var PTN = [
     {n:1, pid:"c5", t:"كسوة باهي للأيتام", dt:"٢٧-٢٨ / ٣ / ١٤٤٨هـ", w:"جمعية عطاء الخير للأيتام وأسرهم", d:"مبادرة إنسانية لتوفير المستلزمات والكسوة المدرسية للأيتام وتوزيعها عليهن، وتعزيز قيم التكافل والعطاء والتراحم والمسؤولية المجتمعية لدى الطالبات.", re:/كسوة/},
-    {n:2, pid:"c3", t:"لقاء أمهات الصف الأول ثانوي للتعريف بنظام المسارات", dt:"٦ / ٤", w:"", d:"اجتماع للتعريف بنظام المسارات ومناقشة بعض الأنظمة والتعليمات.", re:/المسارات/},
-    {n:3, pid:"c3", t:"لقاء أمهات المرحلة لتكريم المتفوقات ونجمة الصف ومنضبطات الفصل الدراسي الثاني لعام ١٤٤٧هـ (عن بعد)", dt:"٢٦ / ٤", w:"", d:"حضور أولياء الأمور لتكريم الطالبات المتفوقات والمنضبطات ونجمة الصف عن بُعد عبر منصة Zoom.", re:/لتكريم المتفوقات|نجمة الصف/},
-    {n:4, pid:"c3", t:"لقاء أمهات الصف الثاني ثانوي بمعلمات المواد العلمية لمتابعة المستوى قبل اختبارات الفترة التقويمية الأولى (عن بعد)", dt:"الأربعاء ٢٦ / ٤ / ١٤٤٨هـ", w:"", d:"لقاء يجمع الأمهات بمعلمات المواد العلمية لمناقشة المستوى التحصيلي ونقاط القوة وفرص التحسين وتوحيد الجهود لدعم الطالبات.", re:/المواد العلمية/},
+    {n:2, mom:1, pid:"c3", t:"لقاء أمهات الصف الأول ثانوي للتعريف بنظام المسارات", dt:"٦ / ٤", w:"", d:"اجتماع للتعريف بنظام المسارات ومناقشة بعض الأنظمة والتعليمات.", re:/المسارات/},
+    {n:3, mom:1, pid:"c3", t:"لقاء أمهات المرحلة لتكريم المتفوقات ونجمة الصف ومنضبطات الفصل الدراسي الثاني لعام ١٤٤٧هـ (عن بعد)", dt:"٢٦ / ٤", w:"", d:"حضور أولياء الأمور لتكريم الطالبات المتفوقات والمنضبطات ونجمة الصف عن بُعد عبر منصة Zoom.", re:/لتكريم المتفوقات|نجمة الصف/},
+    {n:4, mom:1, pid:"c3", t:"لقاء أمهات الصف الثاني ثانوي بمعلمات المواد العلمية لمتابعة المستوى قبل اختبارات الفترة التقويمية الأولى (عن بعد)", dt:"الأربعاء ٢٦ / ٤ / ١٤٤٨هـ", w:"", d:"لقاء يجمع الأمهات بمعلمات المواد العلمية لمناقشة المستوى التحصيلي ونقاط القوة وفرص التحسين وتوحيد الجهود لدعم الطالبات.", re:/المواد العلمية/},
     {n:5, pid:"c5", t:"فيض امتنان (يوم المعلم)", dt:"٣٠ / ٤", w:"", d:"برنامج مسرحي احتفالي من إعداد الطالبات للاحتفاء بالمعلمات وتكريمهن، مع مسابقات تفاعلية وتوزيعات وهدايا تعبيرًا عن الامتنان.", re:/فيض امتنان|يوم المعلم/},
     {n:6, pid:"c5", t:"لقاء «كأنك تراه»", dt:"الثلاثاء ٢ / ٥", w:"مؤسسة هدايات التعليمية", d:"لقاء توعوي وتربوي للطالبات وأمهاتهن لتعزيز قيمة مراقبة الله تعالى وتنمية الوازع الديني والرقابة الذاتية.", re:/كأنك تراه/},
-    {n:7, pid:"c3", t:"لقاء أمهات الصف الأول ثانوي بمعلمات الصف", dt:"١٣ / ٥", w:"", d:"مناقشة المستوى التحصيلي للطالبات بعد الاختبارات النصفية.", re:/الأول ثانوي بمعلمات/},
-    {n:8, pid:"c3", t:"لقاء أمهات الصف الثاني ثانوي بمعلمات الصف", dt:"١٣ / ٥", w:"", d:"مناقشة المستوى التحصيلي للطالبات بعد الاختبارات النصفية.", re:/الثاني ثانوي بمعلمات (الصف|المرحلة)/},
-    {n:9, pid:"c3", t:"لقاء أمهات الصف الثالث ثانوي بمعلمات الصف", dt:"١٨ / ٥", w:"", d:"مناقشة المستوى التحصيلي للطالبات بعد الاختبارات النصفية.", re:/الثالث ثانوي بمعلمات/},
+    {n:7, mom:1, pid:"c3", t:"لقاء أمهات الصف الأول ثانوي بمعلمات الصف", dt:"١٣ / ٥", w:"", d:"مناقشة المستوى التحصيلي للطالبات بعد الاختبارات النصفية.", re:/الأول ثانوي بمعلمات/},
+    {n:8, mom:1, pid:"c3", t:"لقاء أمهات الصف الثاني ثانوي بمعلمات الصف", dt:"١٣ / ٥", w:"", d:"مناقشة المستوى التحصيلي للطالبات بعد الاختبارات النصفية.", re:/الثاني ثانوي بمعلمات (الصف|المرحلة)/},
+    {n:9, mom:1, pid:"c3", t:"لقاء أمهات الصف الثالث ثانوي بمعلمات الصف", dt:"١٨ / ٥", w:"", d:"مناقشة المستوى التحصيلي للطالبات بعد الاختبارات النصفية.", re:/الثالث ثانوي بمعلمات/},
     {n:10, pid:"c3", t:"فعالية «أمي صديقتي» (صغيرتي خريجة)", dt:"١٨ / ٥", w:"", d:"فقرات ومبادرات تعدّها الطالبات لإدخال السرور على أمهاتهن بكلمات شكر وامتنان ورسائل حب، تعبيرًا عن البرّ.", re:/صغيرتي خريجة|أمي صديقتي/},
     {n:11, pid:"c4", t:"التوعية بالفحص المبكر لسرطان الثدي", dt:"٣٠ / ٥", w:"وزارة الصحة", d:"استضافة طبيب مختص لتقديم لقاء توعوي عن أهمية الفحص المبكر وطرق الفحص الذاتي والفحوصات الدورية وتصحيح المفاهيم الشائعة.", re:/الفحص المبكر|سرطان الثدي/},
     {n:12, pid:"c4", t:"لقاء «نَفَس يستحق الحياة» للتوعية بأضرار السجائر الإلكترونية", dt:"٢ / ٦", w:"جامعة الملك عبدالعزيز – كلية العلوم", d:"استضافة دكتورة لتقديم لقاء توعوي عن الآثار الصحية والنفسية للسجائر الإلكترونية ومخاطر النيكوتين والإدمان وتصحيح المفاهيم المغلوطة.", re:/يستحق الحياة|السجائر/},
     {n:13, pid:"c4", t:"معرض جودة الحياة «بين نبض وجناح»", dt:"الخميس ٢٣ / ٦ / ١٤٤٨هـ (٣ ديسمبر ٢٠٢٦م)", w:"جامعة الملك عبدالعزيز – كلية العلوم، قسم علوم الأحياء (المسؤولية المجتمعية)", d:"معرض تفاعلي قدمته طالبات قسم علوم الأحياء بإشراف عضوات هيئة التدريس: أركان لأجهزة الجسم والأحياء الدقيقة والتوعية بسرطان الثدي والنظافة الشخصية والبيئة، مع أنشطة وألعاب تعليمية.", re:/بين نبض وجناح|معرض جودة الحياة/},
     {n:14, pid:"c4", t:"لقاء «مشاعري تحت المجهر»", dt:"٢٩ / ٦ / ١٤٤٨هـ", w:"مركز سمو الفكر للإرشاد الأسري", d:"لقاء توعوي للطالبات وأمهاتهن عن فهم المشاعر وبناء المرونة النفسية والتعريف بحقيبة الأزمات وآليات التعامل معها.", re:/مشاعري تحت المجهر/}
   ];
+  var PTN_N = PTN.filter(function(p){ return !p.mom; }).length; // لقاءات الأمهات الستة تُحسب في بندها فقط
   function ptnFind(p){
     var ex = null;
     Object.keys(PROG.evidence).some(function(pid){ return PROG.evidence[pid].some(function(e){ if(e.pt === p.n || (!e.par && p.re.test(String(e.t || "")))){ ex = e; return true; } return false; }); });
@@ -5458,12 +5459,13 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     Object.keys(PROG.evidence).forEach(function(pid){ PROG.evidence[pid].forEach(function(e){ if(e.cat === PT_OLD){ e.cat = PT_LABEL; ch++; } }); });
     PTN.forEach(function(p){
       var ex = ptnFind(p);
-      if(ex){ ex.pt = p.n; if(!ex.cat){ ex.cat = PT_LABEL; ch++; } if(!ex.cnt) ex.cnt = 1; return; }
-      arr(PROG.evidence, p.pid).push({t:p.t, dt:p.dt, d:(p.w ? "الجهة المشاركة: " + p.w + ". " : "") + p.d, url:"", ul:"", pub:false, cat:PT_LABEL, cnt:1, ben:0, fs:[], pt:p.n}); add++;
+      var cat = p.mom ? "لقاءات الأمهات" : PT_LABEL;
+      if(ex){ ex.pt = p.n; if(!ex.cat || (p.mom && ex.cat === PT_LABEL)){ ex.cat = cat; ch++; } if(!ex.cnt) ex.cnt = 1; return; }
+      arr(PROG.evidence, p.pid).push({t:p.t, dt:p.dt, d:(p.w ? "الجهة المشاركة: " + p.w + ". " : "") + p.d, url:"", ul:"", pub:false, cat:cat, cnt:1, ben:0, fs:[], pt:p.n}); add++;
     });
     return {add:add, ch:ch};
   }
-  var HST = [{l:"لقاءات الأمهات", s:"", m:0, n:6, ov:6, ic:"family"}, {l:PT_LABEL, s:"", m:0, n:PTN.length, ov:PTN.length, ic:"link"}];
+  var HST = [{l:"لقاءات الأمهات", s:"", m:0, n:6, ov:6, ic:"family"}, {l:PT_LABEL, s:"", m:0, n:PTN_N, ov:PTN_N, ic:"link"}];
   var hstLast = "", HSTTOT = 0, HPROGS = [];
   var AR = "٠١٢٣٤٥٦٧٨٩";
   function arNum(n){ return String(n).replace(/\d/g, function(d){ return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
@@ -5528,10 +5530,10 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     } else go();
   }
   function hstDraw(){
-    var svT = (HSTTOT > 0 ? HSTTOT : 0); HST.forEach(function(x){ if(!/لقاءات الأمهات/.test(x.l)) svT += (+x.n || 0); });
+    var svT = (HSTTOT > 0 ? HSTTOT : 0); HST.forEach(function(x){ svT += (+x.n || 0); });
     var same = (svT === hSvcDone);
     $("#hStats").innerHTML = (svT > 0 ? '<div class="hst tot"'+pst(5)+'><div class="ico">'+icoSvg("star")+'</div><b id="hSvcN" data-to="'+svT+'">'+arNum(same ? svT : 0)+'</b><strong>إجمالي خدمات توجيه الطالبات</strong><small>المرحلة الثانوية</small></div>' : '')+(HSTTOT > 0 ? '<div class="hst"'+pst(2)+'><div class="ico">'+icoSvg("star")+'</div><b>'+arNum(HSTTOT)+'</b><strong>البرامج والفعاليات</strong></div>' : '')+HST.map(function(x,i){
-      var det = String(x.s || "").split(/\s*·\s*/).filter(function(v){ return v && v.indexOf("جسور التواصل") < 0; }).join(" · "); if(/لقاءات الأمهات/.test(x.l)) det = "ضمن الشراكات المجتمعية";
+      var det = String(x.s || "").split(/\s*·\s*/).filter(function(v){ return v && v.indexOf("جسور التواصل") < 0; }).join(" · ");
       return '<div class="hst"'+pst(i)+'><div class="ico">'+icoSvg(x.ic)+'</div><b>'+arNum(+x.n || 0)+'</b><strong>'+esc(x.l)+'</strong>'+(det?'<small>'+esc(det)+'</small>':'')+'</div>'; }).join("");
     if(svT > 0 && !same) hSvcRun(svT);
     if ($("#hProgs")) $("#hProgs").innerHTML = HPROGS.map(function(x,i){ return '<div class="hst"'+pst(i+2)+'><b>'+arNum(x.n)+'</b><strong>'+esc(x.p)+'</strong></div>'; }).join("");
@@ -5588,13 +5590,13 @@ body.teacher #impForm, body.teacher #addForm, body.teacher #impFile, body.teache
     var box = $("#ptnBox"), msg = $("#ptnMsg"); if(!box) return;
     box.hidden = !isCounselor;
     function say(t){ msg.textContent = t; }
-    $("#ptnRe").addEventListener("click", function(){ if(!isCounselor) return; var r = ptnSync(); PROG.ptnv = 1; saveStf(); hstCalc(); hstDraw(); if(curPid) progDetail(); say(r.add ? "أُضيف " + r.add + " شاهدًا ناقصًا." : "كل الشواهد موجودة" + (r.ch ? " (حُدّث تصنيف " + r.ch + ")" : "") + "."); });
+    $("#ptnRe").addEventListener("click", function(){ if(!isCounselor) return; var r = ptnSync(); PROG.ptnv = 2; saveStf(); hstCalc(); hstDraw(); if(curPid) progDetail(); say(r.add ? "أُضيف " + r.add + " شاهدًا ناقصًا." : "كل الشواهد موجودة" + (r.ch ? " (حُدّث تصنيف " + r.ch + ")" : "") + "."); });
     $("#ptnFiles").addEventListener("change", async function(){
       var inp = this, files = Array.prototype.slice.call(inp.files); inp.value = "";
       if(!files.length) return;
       if(!isCounselor){ say("متاح لموجهة الطالبات فقط."); return; }
       if(!ASSETS){ say("رفع الملفات غير متاح لهذا الحساب."); return; }
-      ptnSync(); PROG.ptnv = 1;
+      ptnSync(); PROG.ptnv = 2;
       var done = 0, skipped = [], nImg = 0, nVid = 0;
       try{
         for(var i = 0; i < files.length; i++){
